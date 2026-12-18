@@ -1,130 +1,132 @@
-# DSSC5113 Final Project, вариант C: жалобы клиентов на казахском и русском
+# DSSC5113 Final Project, Option C: Customer Complaints in Kazakh and Russian
 
-Репозиторий: https://github.com/mnkuatkyzy-maker/Final_project_Deep_Learning
+Repository: https://github.com/mnkuatkyzy-maker/Final_project_Deep_Learning
 
-Задача: найти самый дешёвый способ адаптировать LLM размером до 1.5B (Qwen2.5-1.5B или 0.5B-Instruct) под жалобы клиентов на казахском и русском.
-Сравниваются три подхода: few-shot, LoRA (r=8 и r=32) и QLoRA. Каждый запускается с 3 сидами, всего 12 прогонов, из них 9 с обучением.
+**Research question:** what is the cheapest way to adapt a small LLM (≤1.5B parameters, Qwen2.5-1.5B-Instruct) to customer complaints written in Kazakh, Russian, or a mix of both?
 
-На выходе модель выдаёт JSON с полями `product`, `problem_type`, `customer_request`, `language` и вежливый ответ клиенту.
-Главная метрика: exact-match accuracy, усреднённая по 4 полям. Невалидный JSON получает 0. Доверительный интервал считается парным bootstrap (95% CI).
+We compare three approaches:
 
-## Что в архиве
+| Setup | What changes | Seeds |
+|---|---|---|
+| Few-shot | nothing is trained; 4 labeled examples in the prompt | 3 (different example sets) |
+| LoRA | low-rank adapters on q/k/v/o, rank chosen on val (8 vs 32) | 3 |
+| QLoRA | same adapters on a 4-bit NF4 base model | 3 |
 
-| Файл | Что это |
+For each complaint the model outputs a JSON object with `product`, `problem_type`, `customer_request`, `language`, followed by a polite reply to the customer.
+
+**Main metric:** exact-match accuracy averaged over the 4 fields. Invalid JSON scores 0 on all fields. Setups are compared with a **paired bootstrap 95% CI** (10,000 resamples) on the same test complaints.
+
+## Test set (frozen before training)
+
+- `data/test_labeled.csv`: **161 real complaints, labeled by hand** by the author, with notes on ambiguous cases.
+- The SHA-256 of the file is recorded in `data/TEST_FROZEN.md`. The file was pushed before any training and has not been changed since. Check with `shasum -a 256 data/test_labeled.csv`.
+- Languages: ru 89, kk 59, mixed 13.
+- Sources: Kaspi product and seller reviews 77, Arbuz (Google Play) 49, Jańa Post 13, Kazpost 10, Kaspi app 4, Post.kz 3, Wildberries 3, Ozon 2.
+- Personal data (names, phones, e-mails, user handles, order numbers, seller names) was replaced with tags such as `[SELLER]` by `scripts/build.py`. Raw scraped files are **not** published because they contain seller names before cleaning.
+
+Label distribution:
+
+| Field | Counts |
 |---|---|
-| `complaints_data/raw_complaints.csv` | **Test set**: 161 реальная жалоба, из них 72 на казахском или смешанные. Колонки: id, text, source, url, post_date, collected_on |
-| `complaints_data/sources_private.csv` | id → url (дублирует колонку url, можно удалить) |
-| `complaints_data/threads_to_copy.md` | 15 постов из Threads для ручного копирования. Там есть ники, **не коммитить** |
-| `complaint_collector.html` | Офлайн-страница для ручного добавления жалоб: заменяет телефоны, ники, e-mail и URL на метки, экспортирует CSV |
-| `scripts/build.py` | Собирает CSV из JSON-исходников: чистит персональные данные, убирает дубли |
-| `scripts/*.json` | Сырые выгрузки (не публикуются: до очистки в них есть имена продавцов). В репозитории только очищенный `raw_complaints.csv` и код очистки `build.py` |
-| `labeling_rules.md` | Правила разметки: значения полей и спорные случаи. Одни и те же для test и train |
-| `synthetic/train.jsonl`, `val.jsonl` (+ `.csv`) | **Синтетический train (600) и val (120)** с разметкой и ответом, `synthetic=1` |
-| `scripts/gen_synthetic.py` | Генератор синтетики. Запуск: `python3 scripts/gen_synthetic.py synthetic` |
+| `problem_type` | poor_quality 67, late 27, other 24, missing_item 18, damaged 16, wrong_item 9 |
+| `product` | groceries 49, unspecified 36, musical_instrument 33, home_textile 27, kitchenware 7, other_goods 4, books 3, clothing_shoes 2 |
+| `customer_request` | none 155, refund 5, redelivery 1 |
+| `language` | ru 89, kk 59, mixed 13 |
 
-Пересобрать CSV:
+**Known limitations of the test set:**
+- `customer_request` is almost always `none` (96%), so a model that always predicts `none` already scores 0.96 on that field. We therefore also report accuracy on the other three fields separately.
+- Many Kazakh complaints are about dombra quality, so `poor_quality` dominates and `wrong_item` is rare.
 
-    python3 scripts/build.py scripts complaints_data
+## Labeling scheme
 
-## Источники test set
+Full rules and ambiguous cases are in [`labeling_rules.md`](labeling_rules.md). The same rules are used for test and train.
 
-- Arbuz (Google Play): 49 жалоб на русском
-- Kaspi, отзывы на товары и продавцов: 77 (матрас, казан, көрпе, домбры, тиек, книги, декор)
-- Jańa Post: 13
-- Kazpost SuperApp: 10
-- Post.kz: 3
-- WB: 3
-- Ozon: 2
-- приложение Kaspi: 4
-
-Ограничение данных: среди казахских жалоб много про качество домбр. Поэтому перевес у «брака», а `wrong_item` почти нет.
-
-## Правила данных
-
-- Test состоит только из реальных жалоб, размечается вручную, пушится в публичный репозиторий **до обучения** и потом не меняется.
-- В test нельзя класть синтетику и переводы.
-- Источники train не должны пересекаться с test. Arbuz, Kaspi, Threads, Kazpost, Jańa Post, WB и Ozon уже в test, для train их не брать.
-- Train (500–1000 примеров) собирается из синтетики, которую генерирует LLM по шаблонам, и переводов ru→kk с пометкой `synthetic=1`. Ещё можно добавить реальные жалобы из Glovo, Wolt, Magnum, 2GIS.
-- Val берётся примерно 15% от train. По нему выбирается rank и число эпох.
-- Персональные данные (имена, телефоны, номера заказов, ники) удаляются.
-
-## Синтетический train / val
-
-- 600 / 120 примеров, по 100 / 20 на каждый `problem_type`. Языки: примерно 45% kk, 35% ru, 20% mixed.
-- Чтобы train был ближе к реальным отзывам, в генератор добавлен шум: казахский без казахских букв, «заказ» и «товар» внутри казахского текста, строчные буквы, эмодзи, текст без точки в конце.
-- Val собран из **других вариантов фраз**, чем train, поэтому дословно не повторяет train. По нему выбираются rank и число эпох.
-- Ограничение: тексты шаблонные, короче и аккуратнее реальных. Разрыв synthetic → real стоит прямо описать в отчёте как один из выводов.
-- Чтобы train был разнообразнее, добавьте около 200 реальных жалоб из источников, которых нет в test: KazSAnDRA (домен Mapping и вычищенный Appstore), отзывы Perekrestok. Размечайте их по labeling_rules.md.
-
-## Схема разметки (подробно в labeling_rules.md)
-
-- `problem_type`: damaged / poor_quality / wrong_item / missing_item / late / other
-- `customer_request`: refund / replacement / redelivery / compensation / none
-- `language`: kk / ru / mixed
 - `product`: groceries / home_textile / kitchenware / musical_instrument / clothing_shoes / electronics / cosmetics / kids_goods / books / other_goods / unspecified
+- `problem_type`: damaged / poor_quality / wrong_item / missing_item / late / other
+- `customer_request`: refund / replacement / redelivery / compensation / none. Only an **explicit** request counts.
+- `language`: kk / ru / mixed. `mixed` means at least one full phrase in each language. A single Russian word such as «заказ» inside Kazakh text is still `kk`.
 
-## План
+Examples of ambiguous cases from the test set:
 
-1. Перечитать тексты на скрытые имена, разметить test, запушить.
-2. Написать правила разметки в README репозитория.
-3. Собрать train и val.
-4. Прогнать модели: сначала отладить на 0.5B, сохранять чекпоинты на Drive, удобнее на Kaggle. Это 3–5 дней с учётом лимитов GPU.
-5. Один раз оценить на test: bootstrap CI, ошибки по языкам kk/ru/mixed, valid-JSON rate, доля галлюцинаций, память, latency, время обучения. В отчёте нужен хотя бы один отрицательный результат.
-6. Подготовить отчёт, до 5 слайдов, демо и теорию к защите (например, LoRA: r × (d_in + d_out) параметров на слой).
+| id | Complaint (shortened) | Label | Why |
+|---|---|---|---|
+| 37 | «мне не доставили заказ… не предупредили» | late | not delivered, but nobody said it was lost |
+| 142 | «Потеряли посылку» | missing_item | explicitly lost |
+| 110 | «…бірақ детский болып шықты» | wrong_item | a kids' dombra came instead of an adult one |
+| 116 | strings broke; «думаю дошлет новые струны» | damaged, none | the customer only guesses, no explicit request |
+| 63 | «Не очень, не советую. Асты жабысып қала береді…» | mixed | a full phrase in each language |
 
-## Код и запуск
+## Train / val (synthetic)
 
-| Файл | Что делает |
+- `synthetic/train.jsonl` (600) and `synthetic/val.jsonl` (120), marked `synthetic=1`, generated by `scripts/gen_synthetic.py` from templates.
+- Balanced: 100 / 20 examples per `problem_type`. Languages: train kk 290, ru 200, mixed 110; val kk 55, ru 40, mixed 25.
+- Noise to look like real reviews: Kazakh written without Kazakh letters, «заказ»/«товар» inside Kazakh text, lowercase, emoji, missing final punctuation.
+- Val uses **held-out phrase variants**, so it never repeats train text verbatim. All decisions (rank, epochs) are made on val only.
+- No train source overlaps with the test sources.
+- Limitation: synthetic texts are shorter and cleaner than real ones. The synthetic → real gap is one of the findings we report.
+
+## Code
+
+| File | Purpose |
 |---|---|
-| `src/schema.py` | допустимые значения, нормализация, разбор JSON из ответа модели |
-| `src/prompt.py` | системный промпт, формат ответа, выбор few-shot примеров по сиду |
-| `src/train_lora.py` | LoRA / QLoRA (`--qlora`), loss только по токенам ответа |
-| `src/predict.py` | генерация, сохранение предсказаний и latency в `predictions/` |
-| `src/evaluate.py` | метрики из сохранённых предсказаний, mean±std по сидам, paired bootstrap |
-| `src/demo.py` | демо на новой жалобе одной командой |
-| `src/token_tax.py` | налог на казахский: токенов на слово kk vs ru |
-| `src/learning_curve.py` | кривая обучения: точность LoRA от числа примеров vs few-shot |
-| `src/cost.py` | цена в тенге: разовые затраты + ₸ за 1000 жалоб, точка окупаемости |
-| `src/perturb.py` | «испорченный» test для проверки устойчивости |
-| `src/adapter_map.py` | тепловая карта ‖ΔW‖ адаптера по слоям и q/k/v/o |
-| `src/plots.py` | общий стиль графиков |
-| `space/` | живое демо для Hugging Face Spaces (Gradio) |
-| `labeler.html` | страница для ручной разметки test: клавиши 1–9, автосохранение, выгрузка `test_labeled.csv` |
-| `streamlit_app.py` | демо на Streamlit: few-shot и LoRA рядом + вкладка с графиками |
-| `run_kaggle.ipynb` | весь порядок прогонов для Kaggle / Colab (GPU T4) |
-| `experiments/log.csv` | журнал всех прогонов (заполняется автоматически, включая упавшие) |
-| `REQUIREMENTS_CHECK.md` | что готово и что осталось по требованиям задания |
+| `src/schema.py` | allowed values, normalization, parsing JSON from model output |
+| `src/prompt.py` | system prompt, target format, seeded few-shot example selection |
+| `src/train_lora.py` | LoRA / QLoRA (`--qlora`) training; loss only on answer tokens (prompt masked with -100) |
+| `src/predict.py` | greedy generation; saves predictions and latency to `predictions/` |
+| `src/evaluate.py` | metrics from saved predictions, mean±std over seeds, paired bootstrap, error export |
+| `src/demo.py` | one-command demo on a new complaint |
+| `src/token_tax.py` | tokens per word, Kazakh vs Russian |
+| `src/learning_curve.py` | LoRA accuracy vs number of training examples, against few-shot |
+| `src/cost.py` | cost in tenge: one-off cost + cost per 1,000 complaints, break-even point |
+| `src/perturb.py` | "phone-style" noisy copy of the test set for robustness |
+| `src/adapter_map.py` | heatmap of ‖ΔW‖ per layer and per q/k/v/o matrix |
+| `run_kaggle.ipynb` | the full run order for Kaggle / Colab (T4 GPU) |
+| `experiments/log.csv` | log of every run, including failed ones (written automatically) |
+| `streamlit_app.py`, `space/` | demos (Streamlit locally, Gradio on Hugging Face Spaces) |
+| `labeler.html` | offline page used for manual labeling |
+| `scripts/build.py`, `scripts/gen_synthetic.py` | test set cleaning and synthetic data generation |
 
-Пересчитать главный результат из сохранённых предсказаний (модель не нужна):
+**How to run:** open `run_kaggle.ipynb` on Kaggle (GPU T4) and run the cells in order. The test set is evaluated **once**, in section 5, after all choices have been made on val.
+
+Recompute the main result from saved predictions (no GPU needed):
 
     python src/evaluate.py --gold data/test_labeled.csv --compare predictions/test_labeled_lora_*.jsonl --against predictions/test_labeled_fewshot_s*.jsonl
 
-## Дополнительные эксперименты
+## Additional experiments
 
-Главный вопрос варианта C: какой способ адаптации **самый дешёвый** при достаточном качестве. Пять экспериментов отвечают на него с разных сторон. Все графики сохраняются в `experiments/figures/`.
+The main question is which adaptation is **cheapest** at sufficient quality. Each experiment looks at cost from a different side. Figures go to `experiments/figures/`.
 
-1. **Налог на казахский** (`token_tax.py`). Уже посчитан для Qwen2.5:
-   - Тот же смысл на казахском занимает **в 1.81 раза больше токенов**, чем на русском: 277 против 153 на 12 параллельных фразах.
-   - На реальных жалобах из test казахский тратит 4.21 токена на слово, русский 2.27.
-   - Следствия: казахская жалоба обрабатывается дольше и стоит дороже, в окно 512 токенов помещается меньше текста, а few-shot промпт из 4 казахских примеров особенно длинный.
-2. **Кривая обучения** (`learning_curve.py`, только val): LoRA на 50, 100, 200, 400 и 600 примерах, по 2 сида на точку. Ответ на вопрос: сколько размеченных примеров нужно, чтобы обогнать few-shot.
-3. **Цена в тенге** (`cost.py`): итог(N) = разовые затраты (GPU на обучение + часы человека на данные) + N × время ответа × цена GPU. Few-shot ничего не стоит на старте, но его промпт длиннее, поэтому каждая жалоба дороже. Скрипт считает, после скольких жалоб LoRA окупается.
-4. **Устойчивость** (`perturb.py`): тот же test, но без казахских букв, строчными буквами и без пунктуации, то есть так, как пишут с телефона. Каждый метод сравнивается сам с собой (clean vs noisy) через paired bootstrap. Запускается один раз, после основного test.
-5. **Карта адаптера** (`adapter_map.py`): ‖ΔW‖ = (α/r)·‖BA‖ для каждого слоя и каждой матрицы. Показывает, где LoRA меняет модель сильнее: в верхних или нижних слоях, в q/v или в k/o. Также сравнивает LoRA и QLoRA.
-6. **Демо на Streamlit** (`streamlit_app.py`): работает на своём ноутбуке, интернет нужен только для первой загрузки модели. Одна и та же модель показывает два ответа рядом: без адаптера (few-shot) и с адаптером (LoRA), переключение через `disable_adapter()`. На второй вкладке собраны все графики.
+1. **Kazakh token tax** (`token_tax.py`), already measured for the Qwen2.5 tokenizer:
+   - The same meaning in Kazakh takes **1.81× more tokens** than in Russian (277 vs 153 tokens on 12 parallel sentences).
+   - On real test complaints: 4.21 tokens per word in Kazakh vs 2.27 in Russian.
+   - Consequences: Kazakh complaints are slower and more expensive, less text fits into the 512-token window, and a few-shot prompt with Kazakh examples is especially long.
+2. **Learning curve** (`learning_curve.py`, val only): LoRA trained on 50, 100, 200, 400 and 600 examples, 2 seeds per point. How many labeled examples are needed to beat few-shot?
+3. **Cost in tenge** (`cost.py`): total(N) = one-off cost (GPU training time + human hours on data) + N × latency × GPU price. Few-shot costs nothing upfront, but its longer prompt makes every complaint more expensive. The script finds the break-even number of complaints.
+4. **Robustness** (`perturb.py`): the same test set without Kazakh letters, in lowercase and without punctuation, the way people type on a phone. Each method is compared with itself (clean vs noisy) with a paired bootstrap. Run once, after the main test evaluation.
+5. **Adapter map** (`adapter_map.py`): ‖ΔW‖ = (α/r)·‖BA‖ for every layer and matrix. Shows where LoRA changes the model most (upper or lower layers, q/v or k/o) and compares LoRA with QLoRA.
+6. **Demo** (`streamlit_app.py`): runs on a laptop and shows few-shot and LoRA answers side by side from one model, switching with `disable_adapter()`. The second tab shows all figures.
 
        pip install -r requirements_demo.txt
-       streamlit run streamlit_app.py            # адаптер: runs/lora_r8_s1 или id на Hub
-       DEMO_FAKE=1 streamlit run streamlit_app.py  # проверка интерфейса без модели
+       streamlit run streamlit_app.py
+       DEMO_FAKE=1 streamlit run streamlit_app.py   # UI check without loading the model
 
-   Альтернатива: **Gradio на HF Spaces** (`space/app.py`): Gradio-страница на Hugging Face Spaces. Адаптер вливается в веса один раз (`merge_and_unload`), после чего ответ не медленнее, чем у базовой модели.
+## Hallucination rubric
 
-## Рубрика галлюцинаций
+A reply counts as a hallucination if at least one of these holds:
+1. it contains a number (order id, date, amount, deadline) that is not in the complaint;
+2. it is not in the language of the complaint (for `mixed`, either language is fine);
+3. it is empty or the JSON is invalid;
+4. (manual check) it promises a specific action or fact that is not in the complaint («the money will be back tomorrow», «the courier is on the way»), or names the wrong problem.
 
-Ответ считается галлюцинацией, если выполнено хотя бы одно условие:
-1. в ответе есть число (номер заказа, дата, сумма, срок), которого нет в жалобе;
-2. ответ написан не на языке жалобы; для `mixed` подходит любой из двух языков;
-3. ответ пустой или JSON невалиден, то есть ответа по сути нет;
-4. ручная проверка: ответ обещает конкретное действие или факт, которого нет в жалобе («деньги вернутся завтра», «курьер уже выехал»), или называет не ту проблему.
+Points 1–3 are computed by `evaluate.py`. Point 4 is checked by hand on a random sample of 30 replies per setup.
 
-Пункты 1–3 `evaluate.py` считает автоматически. Пункт 4 проверяется вручную на случайной выборке из 30 ответов каждого сетапа.
+## Status
+
+- [x] Test set collected, labeled by hand and frozen (161 complaints)
+- [x] Synthetic train / val
+- [x] Code for training, prediction, evaluation and extra experiments
+- [ ] Runs on Kaggle (few-shot, LoRA, QLoRA × 3 seeds)
+- [ ] Adapter weights on Hugging Face Hub (link will be added here)
+- [ ] Report and slides
+
+A Russian version of this README is in [`README_ru.md`](README_ru.md).
