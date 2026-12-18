@@ -1,8 +1,8 @@
-"""Тест на устойчивость: «портим» test так, как реально пишут в Kaspi и Google Play.
+"""Robustness test: "damage" the test set the way people really write on Kaspi and Google Play.
 
   python src/perturb.py --src data/test_labeled.csv --out data/test_noisy.csv
-Разметка (gold) не меняется: казахская жалоба без букв ә/қ/ө всё равно казахская.
-Порча детерминированная (без случайности), поэтому её можно повторить и проверить.
+Gold labels do not change: a Kazakh complaint without the letters ә/қ/ө is still Kazakh.
+The perturbation is deterministic (no randomness), so it can be repeated and checked.
 """
 import argparse
 import csv
@@ -11,9 +11,9 @@ import re
 TRANSLIT = str.maketrans("әғқңөұүһіӘҒҚҢӨҰҮҺІ", "агкноуухиАГКНОУУХИ")
 
 def perturb(text):
-    t = text.translate(TRANSLIT)          # 1) телефон без казахской раскладки
-    t = t.lower()                         # 2) всё строчными
-    t = re.sub(r"(?<!\d)[.,]|[.,](?!\d)|[!?;:«»\"()]", "", t)  # 3) без пунктуации (числа вида 8.01.26 не трогаем)
+    t = text.translate(TRANSLIT)          # 1) phone without a Kazakh keyboard
+    t = t.lower()                         # 2) all lowercase
+    t = re.sub(r"(?<!\d)[.,]|[.,](?!\d)|[!?;:«»\"()]", "", t)  # 3) no punctuation (numbers like 8.01.26 are kept)
     return re.sub(r"\s+", " ", t).strip()
 
 
@@ -32,4 +32,4 @@ if __name__ == "__main__":
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    print(f"{a.out}: {len(rows)} жалоб, изменено {changed}")
+    print(f"{a.out}: {len(rows)} complaints, {changed} changed")

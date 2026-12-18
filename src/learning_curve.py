@@ -1,8 +1,8 @@
-"""Кривая обучения: сколько синтетических примеров нужно LoRA, чтобы обогнать few-shot.
+"""Learning curve: how many synthetic examples LoRA needs to beat few-shot.
 
   python src/learning_curve.py --gold synthetic/val.jsonl --rank 8
-Берёт predictions/val_lora_lora_r{R}_n{N}_s{S}_s{S}.jsonl (точки кривой), полный train
-predictions/val_lora_lora_r{R}_s{S}_s{S}.jsonl (последняя точка) и few-shot predictions/val_fewshot_s*.jsonl.
+Reads predictions/val_lora_lora_r{R}_n{N}_s{S}_s{S}.jsonl (curve points), the full-train run
+predictions/val_lora_lora_r{R}_s{S}_s{S}.jsonl (last point) and few-shot predictions/val_fewshot_s*.jsonl.
 """
 import argparse
 import glob
@@ -21,7 +21,7 @@ from schema import load_gold, load_jsonl  # noqa: E402
 p = argparse.ArgumentParser()
 p.add_argument("--gold", default="synthetic/val.jsonl")
 p.add_argument("--rank", type=int, default=8)
-p.add_argument("--n_full", type=int, default=None, help="размер полного train (по умолчанию считается)")
+p.add_argument("--n_full", type=int, default=None, help="size of the full train set (computed by default)")
 p.add_argument("--pred_dir", default="predictions")
 p.add_argument("--out", default="experiments/learning_curve.json")
 a = p.parse_args()
@@ -40,7 +40,7 @@ if full:
     points.setdefault(n_full, []).extend(full)
 few = [acc(x) for x in glob.glob(f"{a.pred_dir}/{split}_fewshot_s*.jsonl")]
 if not points or not few:
-    raise SystemExit("нет предсказаний: сначала запустите ячейки кривой обучения и few-shot в ноутбуке")
+    raise SystemExit("no predictions: run the learning-curve and few-shot cells in the notebook first")
 
 ns = sorted(points)
 mean = np.array([np.mean(points[n]) for n in ns])
@@ -55,7 +55,7 @@ print(json.dumps(res, ensure_ascii=False, indent=1))
 
 fig, ax = plt.subplots(figsize=(5.4, 3.4))
 ax.axhline(few_m, color=COLORS["fewshot"], linewidth=2, linestyle="--")
-ax.annotate(f"few-shot (4 примера) = {few_m:.2f}", (ns[0], few_m), textcoords="offset points", xytext=(0, 6),
+ax.annotate(f"few-shot (4 examples) = {few_m:.2f}", (ns[0], few_m), textcoords="offset points", xytext=(0, 6),
             color="#1f1f1f", fontsize=9)
 ax.fill_between(ns, mean - std, mean + std, color=COLORS["lora"], alpha=0.15, linewidth=0)
 ax.plot(ns, mean, color=COLORS["lora"], linewidth=2, marker="o", markersize=6, label=f"LoRA r={a.rank}")
@@ -65,7 +65,7 @@ ax.set_xscale("log")
 ax.set_xticks(ns, [str(n) for n in ns])
 ax.minorticks_off()
 ax.legend(frameon=False, fontsize=9, loc="lower right")
-style(ax, f"Точность на {split} от числа обучающих примеров", "обучающих примеров (лог. шкала)",
+style(ax, f"Accuracy on {split} vs. number of training examples", "training examples (log scale)",
       "field_acc")
 if cross:
     ax.axvline(cross, color="#c8c8c8", linewidth=1)

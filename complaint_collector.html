@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Сбор жалоб — тест-сет</title>
+<title>Complaint collection: test set</title>
 <style>
   :root { --bg:#fafaf8; --fg:#1d1d1b; --muted:#6b6b66; --line:#e3e2dc; --accent:#2f5d50; --warn:#9a3b1f; }
   * { box-sizing: border-box; }
@@ -39,37 +39,37 @@
 </head>
 <body>
 <main>
-  <h1>Сбор жалоб для тест-сета</h1>
-  <p class="sub">Вставьте жалобу, выберите источник и нажмите «Добавить» (или Ctrl/⌘ + Enter). Ники, телефоны, e-mail, ссылки и длинные номера убираются сами. <b>Имена людей в тексте проверяйте и убирайте вручную.</b> Все данные хранятся только в этом браузере.</p>
+  <h1>Collecting complaints for the test set</h1>
+  <p class="sub">Paste a complaint, choose the source and press "Add" (or Ctrl/⌘ + Enter). Nicknames, phone numbers, e-mails, links and long numbers are removed automatically. <b>Check for people's names in the text and remove them by hand.</b> All data is stored only in this browser.</p>
 
   <div class="card">
-    <label for="text">Текст жалобы (как есть, из источника)</label>
-    <textarea id="text" placeholder="Вставьте сюда текст поста или отзыва…"></textarea>
+    <label for="text">Complaint text (as is, from the source)</label>
+    <textarea id="text" placeholder="Paste the text of the post or review here…"></textarea>
     <div class="row">
       <div>
-        <label for="source">Источник</label>
+        <label for="source">Source</label>
         <select id="source">
           <option value="threads">Threads</option>
-          <option value="kaspi">Kaspi (отзывы)</option>
+          <option value="kaspi">Kaspi (reviews)</option>
           <option value="arbuz_gplay">Arbuz, Google Play</option>
-          <option value="gplay_other">Google Play, другое</option>
-          <option value="2gis">2ГИС</option>
+          <option value="gplay_other">Google Play, other</option>
+          <option value="2gis">2GIS</option>
           <option value="google_form">Google Form</option>
-          <option value="other">Другое</option>
+          <option value="other">Other</option>
         </select>
       </div>
       <div>
-        <label for="date">Дата поста</label>
+        <label for="date">Post date</label>
         <input id="date" type="date">
       </div>
       <div>
-        <label for="url">Ссылка (только в приватный файл, в репозиторий не попадает)</label>
+        <label for="url">Link (private file only, never goes to the repository)</label>
         <input id="url" type="url" placeholder="https://…">
       </div>
     </div>
-    <div class="preview" id="preview"><span class="hint">Здесь будет очищенный текст.</span></div>
+    <div class="preview" id="preview"><span class="hint">The cleaned text will appear here.</span></div>
     <div class="actions">
-      <button id="add">Добавить</button>
+      <button id="add">Add</button>
       <span class="msg" id="msg"></span>
     </div>
   </div>
@@ -78,15 +78,15 @@
     <div class="stats" id="stats"></div>
     <div class="bar"><div id="bar" style="width:0"></div></div>
     <div class="actions">
-      <button class="ghost" id="exportPublic">Скачать raw_complaints.csv</button>
-      <button class="ghost" id="exportPrivate">Скачать sources_private.csv</button>
+      <button class="ghost" id="exportPublic">Download raw_complaints.csv</button>
+      <button class="ghost" id="exportPrivate">Download sources_private.csv</button>
     </div>
-    <p class="hint">raw_complaints.csv — в репозиторий (id, текст, источник, дата поста, дата сбора). sources_private.csv — id и ссылки, храните у себя и покажите на защите.</p>
+    <p class="hint">raw_complaints.csv goes to the repository (id, text, source, post date, collection date). sources_private.csv holds ids and links: keep it private and show it at the defense.</p>
   </div>
 
   <div class="card">
     <table>
-      <thead><tr><th>id</th><th>Текст</th><th>Источник</th><th>Дата</th><th></th></tr></thead>
+      <thead><tr><th>id</th><th>Text</th><th>Source</th><th>Date</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
@@ -129,36 +129,36 @@ function render() {
   items.forEach(x => bySrc[x.source] = (bySrc[x.source] || 0) + 1);
   const kk = items.filter(x => KK.test(x.text)).length;
   $('stats').innerHTML =
-    `<div class="stat"><b>${items.length} / ${GOAL}</b><span>всего</span></div>` +
-    `<div class="stat"><b>${kk}</b><span>с казахскими буквами</span></div>` +
+    `<div class="stat"><b>${items.length} / ${GOAL}</b><span>total</span></div>` +
+    `<div class="stat"><b>${kk}</b><span>with Kazakh letters</span></div>` +
     Object.entries(bySrc).map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
   $('bar').style.width = Math.min(100, items.length / GOAL * 100) + '%';
   $('rows').innerHTML = items.slice().reverse().map(x =>
     `<tr><td class="num">${x.id}</td><td class="text">${highlight(x.text)}</td><td>${x.source}</td><td class="num">${x.post_date || ''}</td>` +
-    `<td><button class="small" data-del="${x.id}">удалить</button></td></tr>`).join('');
+    `<td><button class="small" data-del="${x.id}">delete</button></td></tr>`).join('');
 }
 
 $('text').addEventListener('input', () => {
   const c = clean($('text').value);
-  $('preview').innerHTML = c ? highlight(c) : '<span class="hint">Здесь будет очищенный текст.</span>';
+  $('preview').innerHTML = c ? highlight(c) : '<span class="hint">The cleaned text will appear here.</span>';
 });
 
 function add() {
   const raw = $('text').value;
   const text = clean(raw);
   const msg = $('msg');
-  if (!text) { msg.className = 'msg warn'; msg.textContent = 'Пустой текст.'; return; }
+  if (!text) { msg.className = 'msg warn'; msg.textContent = 'Empty text.'; return; }
   const n = norm(text);
   const dup = items.find(x => norm(x.text) === n);
-  if (dup) { msg.className = 'msg warn'; msg.textContent = `Дубликат: уже есть как ${dup.id}.`; return; }
+  if (dup) { msg.className = 'msg warn'; msg.textContent = `Duplicate: already saved as ${dup.id}.`; return; }
   const item = {
     id: nextId(), text, source: $('source').value,
     post_date: $('date').value, collected_on: new Date().toISOString().slice(0, 10),
     url: $('url').value.trim()
   };
   items.push(item); save();
-  $('text').value = ''; $('url').value = ''; $('preview').innerHTML = '<span class="hint">Здесь будет очищенный текст.</span>';
-  msg.className = 'msg ok'; msg.textContent = `Добавлено: ${item.id}`;
+  $('text').value = ''; $('url').value = ''; $('preview').innerHTML = '<span class="hint">The cleaned text will appear here.</span>';
+  msg.className = 'msg ok'; msg.textContent = `Added: ${item.id}`;
   $('text').focus();
 }
 
@@ -166,7 +166,7 @@ $('add').onclick = add;
 $('text').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) add(); });
 $('rows').addEventListener('click', e => {
   const id = e.target.dataset.del;
-  if (id && confirm(`Удалить ${id}?`)) { items = items.filter(x => x.id !== id); save(); }
+  if (id && confirm(`Delete ${id}?`)) { items = items.filter(x => x.id !== id); save(); }
 });
 
 function csv(rows) {

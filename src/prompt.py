@@ -1,4 +1,4 @@
-"""Промпт и формат ответа. Один и тот же для всех сетапов."""
+"""Prompt and answer format. The same for all setups."""
 import json
 import random
 
@@ -22,14 +22,14 @@ def user_msg(text):
 
 
 def target(ex):
-    """Эталонный ответ: JSON в одну строку, затем вежливый ответ."""
+    """Target answer: one-line JSON, then the polite reply."""
     labels = {k: ex[k] for k in FIELDS}
     return json.dumps(labels, ensure_ascii=False) + "\n" + ex["reply"]
 
 
 def pick_fewshot(train, k, seed):
-    """k примеров из train; разные seed = разные наборы примеров (3 сида few-shot).
-    Берём по возможности разные problem_type и разные языки."""
+    """k examples from train; different seeds = different example sets (3 few-shot seeds).
+    Prefers different problem_types and different languages."""
     r = random.Random(seed)
     pool = train[:]
     r.shuffle(pool)

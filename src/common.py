@@ -1,4 +1,4 @@
-"""Загрузка модели, устройство, замер памяти, журнал экспериментов."""
+"""Model loading, device selection, memory measurement, experiment log."""
 import csv
 import datetime
 import os
@@ -27,7 +27,7 @@ def reset_peak():
 def peak_gb():
     if torch.cuda.is_available():
         return round(torch.cuda.max_memory_allocated() / 1024 ** 3, 3)
-    return ""  # на MPS/CPU пиковая память GPU не измеряется
+    return ""  # peak GPU memory is not measured on MPS/CPU
 
 
 def load_model(name, qlora=False, adapter=None, for_training=False):
@@ -41,7 +41,7 @@ def load_model(name, qlora=False, adapter=None, for_training=False):
     if qlora:
         from transformers import BitsAndBytesConfig
         if dev != "cuda":
-            raise SystemExit("QLoRA (bitsandbytes 4-bit) работает только на NVIDIA GPU: запускайте в Kaggle/Colab.")
+            raise SystemExit("QLoRA (bitsandbytes 4-bit) only works on an NVIDIA GPU: run it on Kaggle/Colab.")
         bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
                                  bnb_4bit_compute_dtype=torch.float16)
         model = AutoModelForCausalLM.from_pretrained(name, quantization_config=bnb, device_map={"": 0})

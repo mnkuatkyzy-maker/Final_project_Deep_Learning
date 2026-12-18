@@ -1,11 +1,11 @@
-"""Сколько стоит обработать жалобы каждым подходом, в тенге.
+"""How much it costs to process complaints with each approach, in tenge.
 
-Цифры времени и памяти берутся из experiments/log.csv (их пишут train_lora.py и predict.py).
-Цены — параметры: укажите в отчёте, откуда вы их взяли и на какую дату.
+Time and memory figures come from experiments/log.csv (written by train_lora.py and predict.py).
+Prices are parameters: state in the report where they come from and as of which date.
   python src/cost.py --data test_labeled --gpu_usd_hour 0.35 --usd_kzt 520 --acc fewshot=0.61 lora=0.82 qlora=0.80
 
-Модель затрат: итог(N жалоб) = разовые затраты (обучение на GPU + время человека на данные)
-                              + N × (время ответа на 1 жалобу × цена GPU в секунду).
+Cost model: total(N complaints) = one-off cost (GPU training + human time on data)
+                                 + N × (time per complaint × GPU price per second).
 """
 import argparse
 import csv
@@ -20,14 +20,14 @@ from plots import COLORS, plt, save, style  # noqa: E402
 
 p = argparse.ArgumentParser()
 p.add_argument("--log", default="experiments/log.csv")
-p.add_argument("--data", default="test_labeled", help="по каким predict-запускам считать время ответа")
+p.add_argument("--data", default="test_labeled", help="which predict runs to take the response time from")
 p.add_argument("--rank", type=int, default=8)
-p.add_argument("--gpu_usd_hour", type=float, default=0.35, help="аренда одной T4 в облаке, $/час")
-p.add_argument("--usd_kzt", type=float, default=520.0, help="курс доллара в тенге")
-p.add_argument("--human_kzt_hour", type=float, default=2500.0, help="стоимость часа работы человека, ₸")
+p.add_argument("--gpu_usd_hour", type=float, default=0.35, help="cloud rental of one T4, $/hour")
+p.add_argument("--usd_kzt", type=float, default=520.0, help="USD to KZT exchange rate")
+p.add_argument("--human_kzt_hour", type=float, default=2500.0, help="cost of one hour of human work, ₸")
 p.add_argument("--prep_hours", nargs="*", default=["fewshot=0.5", "lora=4", "qlora=4"],
-               help="часы человека на подготовку данных: подбор примеров / генератор синтетики")
-p.add_argument("--acc", nargs="*", default=[], help="field_acc на test, напр. fewshot=0.61 lora=0.82")
+               help="human hours on data prep: picking examples / synthetic generator")
+p.add_argument("--acc", nargs="*", default=[], help="field_acc on test, e.g. fewshot=0.61 lora=0.82")
 p.add_argument("--out", default="experiments/cost.json")
 a = p.parse_args()
 
@@ -48,7 +48,7 @@ for setup in ("fewshot", "lora", "qlora"):
     tr = [r for r in rows if r["kind"] == "train" and r["setup"] == setup and r["rank"] == str(a.rank)
           and "_n" not in os.path.basename(r["out"]) and r["note"] != "smoke"]
     if not pr:
-        print(f"[{setup}] нет predict-запусков на {a.data} в {a.log}, пропускаю")
+        print(f"[{setup}] no predict runs on {a.data} in {a.log}, skipping")
         continue
     lat = num(r["latency_s"] for r in pr)
     train_s = num(r["train_time_s"] for r in tr)
@@ -68,14 +68,14 @@ for s in ("lora", "qlora"):
         res[s]["breakeven_vs_fewshot"] = round((res[s]["fixed_kzt"] - few["fixed_kzt"]) / diff)
 json.dump({"params": vars(a), "setups": res}, open(a.out, "w"), ensure_ascii=False, indent=1)
 
-print(f"\nцена GPU: {a.gpu_usd_hour}$/ч × {a.usd_kzt} = {a.gpu_usd_hour * a.usd_kzt:.0f} ₸/ч")
-print(f"{'сетап':8s} {'ответ,с':>8s} {'обуч.,с':>8s} {'разово ₸':>9s} {'₸/1000':>8s} {'жалоб/ч':>8s} {'память':>7s} {'acc':>5s}")
+print(f"\nGPU price: {a.gpu_usd_hour}$/h × {a.usd_kzt} = {a.gpu_usd_hour * a.usd_kzt:.0f} ₸/h")
+print(f"{'setup':8s} {'resp,s':>8s} {'train,s':>8s} {'once ₸':>9s} {'₸/1000':>8s} {'compl/h':>8s} {'memory':>7s} {'acc':>5s}")
 for s, r in res.items():
     print(f"{s:8s} {r['latency_s']:8.2f} {r['train_time_s']:8.0f} {r['fixed_kzt']:9.0f} {r['kzt_per_1000']:8.1f} "
           f"{r['complaints_per_gpu_hour'] or 0:8d} {max(r['peak_mem_gb_train'], r['peak_mem_gb_infer']):6.2f}G "
           f"{r.get('field_acc', float('nan')):5.2f}")
     if "breakeven_vs_fewshot" in r:
-        print(f"   {s} становится дешевле few-shot после {r['breakeven_vs_fewshot']:,} жалоб")
+        print(f"   {s} becomes cheaper than few-shot after {r['breakeven_vs_fewshot']:,} complaints")
 
 if res:
     N = np.linspace(0, 200_000, 200)
@@ -86,12 +86,12 @@ if res:
         ax.plot(N / 1000, y / 1000, color=COLORS[s], linewidth=2)
         ends[s] = y[-1] / 1000
     lo, hi = ax.get_ylim()
-    gap = 0.07 * (hi - lo)  # подписи на концах линий не налезают
+    gap = 0.07 * (hi - lo)  # keep end-of-line labels from overlapping
     prev = None
     for s, y in sorted(ends.items(), key=lambda kv: kv[1]):
         y = y if prev is None else max(y, prev + gap)
         ax.text(N[-1] / 1000, y, f" {s}", color="#1f1f1f", fontsize=9, va="center")
         prev = y
-    style(ax, "Полная стоимость от числа жалоб", "жалоб, тыс.", "тыс. ₸")
+    style(ax, "Total cost vs. number of complaints", "complaints, thousands", "thousand ₸")
     ax.set_xlim(0, N[-1] / 1000 * 1.12)
     save(fig, "experiments/figures/cost.png")

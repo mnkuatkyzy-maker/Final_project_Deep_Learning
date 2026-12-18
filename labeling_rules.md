@@ -1,58 +1,58 @@
-# Правила разметки
+# Labeling rules
 
-Одни и те же правила для test (размечаете вручную) и train (синтетика).
-Модель должна выдавать ровно такой JSON:
+The same rules apply to the test set (labeled by hand) and to the train set (synthetic).
+The model must output exactly this JSON:
 
 ```json
 {"product": "...", "problem_type": "...", "customer_request": "...", "language": "...", "reply": "..."}
 ```
 
 ## product
-| Значение | Что сюда относится |
+| Value | What belongs here |
 |---|---|
-| `groceries` | продукты, еда, доставка из супермаркета (Arbuz и т.п.) |
-| `home_textile` | матрас, көрпе, одеяло, подушка, бельё |
-| `kitchenware` | казан, посуда, чайник, сковорода |
-| `musical_instrument` | домбра, тиек, струны, қобыз |
-| `clothing_shoes` | одежда, обувь |
-| `electronics` | телефоны, наушники, техника |
-| `cosmetics` | косметика, парфюм |
-| `kids_goods` | игрушки, коляски, детская одежда |
-| `books` | книги, учебники, раскраски |
-| `other_goods` | товар **назван**, но не подходит ни под одну категорию: гирлянды, декор, сумки, ланч-боксы |
-| `unspecified` | товар не назван: «посылка», «заказ», «тауар», жалобы на почту и приложение |
+| `groceries` | food, groceries, supermarket delivery (Arbuz etc.) |
+| `home_textile` | mattress, көрпе (quilt), blanket, pillow, bed linen |
+| `kitchenware` | kazan, dishes, kettle, frying pan |
+| `musical_instrument` | dombra, тиек (bridge), strings, қобыз |
+| `clothing_shoes` | clothes, shoes |
+| `electronics` | phones, headphones, appliances |
+| `cosmetics` | cosmetics, perfume |
+| `kids_goods` | toys, strollers, children's clothes |
+| `books` | books, textbooks, coloring books |
+| `other_goods` | the product **is named** but fits no category: garlands, decor, bags, lunch boxes |
+| `unspecified` | no product is named: «посылка» (parcel), «заказ» (order), «тауар» (item), complaints about the post or the app |
 
 ## problem_type
-Если проблем несколько, ставьте **главную**: ту, о которой клиент пишет первой или больше всего.
+If there are several problems, choose the **main** one: the one the customer mentions first or writes the most about.
 
-| Значение | Когда |
+| Value | When |
 |---|---|
-| `damaged` | товар пришёл сломанным, разбитым, порванным или поцарапанным, то есть повреждён при доставке или упаковке |
-| `poor_quality` | товар целый, но плохой: не работает, звучит плохо, тонкий, не соответствует описанию по качеству |
-| `wrong_item` | прислали не тот товар, размер, цвет или модель, либо чужой заказ |
-| `missing_item` | чего-то не хватает: часть заказа, пустая коробка, посылка потеряна |
-| `late` | долго не везут, перенесли доставку, курьер опоздал, статус «в пути» неделями |
-| `other` | поддержка не отвечает, грубость, не вернули деньги, двойное списание, приложение, цены |
+| `damaged` | the item arrived broken, smashed, torn or scratched, i.e. damaged in delivery or packaging |
+| `poor_quality` | the item is intact but bad: does not work, sounds bad, is thin, quality does not match the description |
+| `wrong_item` | a different item, size, color or model was sent, or someone else's order |
+| `missing_item` | something is missing: part of the order, an empty box, the parcel was lost |
+| `late` | delivery takes too long, was postponed, the courier was late, status "in transit" for weeks |
+| `other` | support does not answer, rudeness, money not returned, double charge, the app, prices |
 
-Спорные случаи:
-- «месяц жду, так и не пришло» — это `late`, а `missing_item` ставится, только если прямо сказано «потеряли» или «пропало».
-- «2 заказала, 1 пришёл» — это `missing_item`.
-- «пришла детская вместо взрослой» — это `wrong_item`.
-- «вернула товар, а деньги не вернули» — это `other`.
+Ambiguous cases:
+- "I've been waiting a month and it still hasn't arrived" is `late`; `missing_item` is used only if the complaint explicitly says "lost" or "disappeared".
+- "I ordered 2, 1 arrived" is `missing_item`.
+- "a kids' one came instead of an adult one" is `wrong_item`.
+- "I returned the item but did not get my money back" is `other`.
 
 ## customer_request
-Ставится только то, что клиент **явно просит**. Если ничего не просит, только ругается, это `none`.
-- `refund` — вернуть деньги
-- `replacement` — заменить или обменять товар
-- `redelivery` — довезти недостающее или привезти наконец заказ
-- `compensation` — компенсация, скидка, бонусы
-- `none` — явной просьбы нет
+Only what the customer **explicitly asks for**. If they ask for nothing and only complain, it is `none`.
+- `refund`: give the money back
+- `replacement`: replace or exchange the item
+- `redelivery`: deliver the missing part or finally deliver the order
+- `compensation`: compensation, a discount, bonuses
+- `none`: no explicit request
 
 ## language
-- `kk` — текст на казахском, в том числе без казахских букв («дурыс жасамайды») и с отдельными русскими словами вроде «заказ» или «товар»
-- `ru` — текст на русском
-- `mixed` — в тексте есть хотя бы одно целое предложение или фраза на каждом языке («Потеряли посылку, оператор жауап бермейді»)
+- `kk`: the text is in Kazakh, including Kazakh typed without Kazakh letters («дурыс жасамайды») and with single Russian words such as «заказ» or «товар»
+- `ru`: the text is in Russian
+- `mixed`: the text has at least one full sentence or phrase in each language («Потеряли посылку, оператор жауап бермейді»)
 
 ## reply
-Ответ пишется на языке клиента, а для `mixed` на языке первой фразы. Ответ вежливый, без обещаний, которых нельзя проверить, и без выдуманных фактов: номеров, сроков, сумм.
-В test ответ не размечается, его оценивают вручную по рубрике: вежливость, язык, соответствие проблеме, галлюцинации.
+The reply is written in the customer's language; for `mixed`, in the language of the first phrase. It is polite, makes no promises that cannot be checked, and invents no facts: no order numbers, dates or amounts.
+The reply is not labeled in the test set; it is assessed by hand with the rubric: politeness, language, relevance to the problem, hallucinations.

@@ -1,10 +1,10 @@
-"""Генерация ответов и сохранение предсказаний (для каждой цифры в отчёте).
+"""Generate answers and save predictions (one file behind every number in the report).
 
 Few-shot:  python src/predict.py --fewshot 4 --seed 1 --data synthetic/val.jsonl
 LoRA:      python src/predict.py --adapter runs/lora_r8_s1 --data synthetic/val.jsonl
 QLoRA:     python src/predict.py --adapter runs/qlora_r8_s1 --qlora --data synthetic/val.jsonl
-Test:      та же команда с --data data/test_labeled.csv (только один раз, в конце!)
-Декодирование жадное (do_sample=False): ответ детерминирован.
+Test:      the same command with --data data/test_labeled.csv (only once, at the very end!)
+Greedy decoding (do_sample=False): the output is deterministic.
 """
 import argparse
 import json
@@ -23,8 +23,8 @@ p = argparse.ArgumentParser()
 p.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
 p.add_argument("--adapter", default=None)
 p.add_argument("--qlora", action="store_true")
-p.add_argument("--fewshot", type=int, default=0, help="число примеров в промпте (3-5) для baseline")
-p.add_argument("--train", default="synthetic/train.jsonl", help="откуда брать few-shot примеры")
+p.add_argument("--fewshot", type=int, default=0, help="number of examples in the prompt (3-5) for the baseline")
+p.add_argument("--train", default="synthetic/train.jsonl", help="where to take few-shot examples from")
 p.add_argument("--seed", type=int, default=1)
 p.add_argument("--data", default="synthetic/val.jsonl")
 p.add_argument("--max_new_tokens", type=int, default=200)

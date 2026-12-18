@@ -1,10 +1,10 @@
-"""Обучение LoRA / QLoRA.
+"""LoRA / QLoRA training.
 
-Пример:
+Example:
   python src/train_lora.py --rank 8 --seed 1
   python src/train_lora.py --rank 8 --seed 1 --qlora
-Loss: cross-entropy следующего токена только по токенам ответа
-(токены промпта получают label -100 и в loss не входят).
+Loss: next-token cross-entropy on the answer tokens only
+(prompt tokens get label -100 and are excluded from the loss).
 """
 import argparse
 import os
@@ -22,7 +22,7 @@ p = argparse.ArgumentParser()
 p.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
 p.add_argument("--train", default="synthetic/train.jsonl")
 p.add_argument("--rank", type=int, default=8)
-p.add_argument("--alpha", type=int, default=None, help="по умолчанию 2*rank")
+p.add_argument("--alpha", type=int, default=None, help="defaults to 2*rank")
 p.add_argument("--qlora", action="store_true")
 p.add_argument("--seed", type=int, default=1)
 p.add_argument("--epochs", type=float, default=2)
@@ -30,9 +30,9 @@ p.add_argument("--lr", type=float, default=2e-4)
 p.add_argument("--bs", type=int, default=4)
 p.add_argument("--grad_accum", type=int, default=4)
 p.add_argument("--max_len", type=int, default=512)
-p.add_argument("--max_steps", type=int, default=-1, help="для смоук-теста")
-p.add_argument("--limit", type=int, default=0, help="взять только первые N примеров (смоук-тест)")
-p.add_argument("--n_train", type=int, default=0, help="кривая обучения: случайные N примеров из train (выбор зависит от seed)")
+p.add_argument("--max_steps", type=int, default=-1, help="for a smoke test")
+p.add_argument("--limit", type=int, default=0, help="use only the first N examples (smoke test)")
+p.add_argument("--n_train", type=int, default=0, help="learning curve: N random examples from train (the sample depends on the seed)")
 p.add_argument("--out", default=None)
 p.add_argument("--note", default="")
 a = p.parse_args()
@@ -92,7 +92,7 @@ t0 = time.time()
 status = "ok"
 try:
     Trainer(model=model, args=args, train_dataset=data, data_collator=collate).train()
-except Exception as e:  # упавшие прогоны тоже пишем в журнал
+except Exception as e:  # failed runs are logged too
     status = f"failed: {type(e).__name__}: {e}"[:200]
     raise
 finally:

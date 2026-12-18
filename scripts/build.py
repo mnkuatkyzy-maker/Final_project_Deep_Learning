@@ -11,7 +11,7 @@ SELLERS = [r"ИП\s+Ибраев", r"ИП\s+Каусар", r"Senshi\s+Magan", r"
 TODAY = datetime.date.today().isoformat()
 
 
-def iso_ru(s):  # "30 августа 2025 г."
+def iso_ru(s):  # e.g. "30 August 2025" in Russian
     d, m, y = s.replace(" г.", "").split()
     return f"{y}-{MONTHS[m]:02d}-{int(d):02d}"
 

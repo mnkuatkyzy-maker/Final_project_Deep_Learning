@@ -1,7 +1,7 @@
-"""Налог на казахский: сколько токенов Qwen тратит на одно слово в kk и ru.
+"""Kazakh token tax: how many Qwen tokens one word takes in kk vs. ru.
 
-Больше токенов = длиннее вход = медленнее и дороже, и 512 токенов max_len вмещают меньше текста.
-Нужен только токенизатор (несколько МБ), GPU не нужен:
+More tokens = longer input = slower and more expensive, and max_len of 512 tokens fits less text.
+Only the tokenizer is needed (a few MB), no GPU:
   python src/token_tax.py
 """
 import argparse
@@ -17,7 +17,7 @@ from plots import COLORS, plt, save, style  # noqa: E402
 KK = re.compile(r"[әғқңөұүһіӘҒҚҢӨҰҮҺІ]")
 WORD = re.compile(r"\w+", re.U)
 
-# Параллельные пары: один и тот же смысл на двух языках (перевод автора проекта).
+# Parallel pairs: the same meaning in both languages (translated by the project author).
 PAIRS = [
     ("Домбыра сынып келді, ақшамды қайтарыңыздар.", "Домбра пришла сломанной, верните мои деньги."),
     ("Тапсырыс үш күн кешікті.", "Заказ опоздал на три дня."),
@@ -64,21 +64,21 @@ res["example"] = {"kk": tok.tokenize(ex_kk), "ru": tok.tokenize(ex_ru)}
 json.dump(res, open(a.out, "w"), ensure_ascii=False, indent=1)
 for k in ("parallel_kk", "parallel_ru", "real_kk", "real_ru"):
     print(f"{k:12s}", res[k])
-print("одинаковый смысл: kk / ru токенов =", res["parallel_ratio_kk_to_ru"])
-print("реальные жалобы: токенов на слово kk / ru =", res["real_ratio_tok_per_word"])
+print("same meaning: kk / ru tokens =", res["parallel_ratio_kk_to_ru"])
+print("real complaints: tokens per word kk / ru =", res["real_ratio_tok_per_word"])
 
 fig, ax = plt.subplots(figsize=(5.2, 3.2))
-labels = ["Тот же смысл\n(12 пар)", "Реальные жалобы\n(test)"]
+labels = ["Same meaning\n(12 pairs)", "Real complaints\n(test)"]
 kv = [res["parallel_kk"]["tok_per_word"], res["real_kk"]["tok_per_word"]]
 rv = [res["parallel_ru"]["tok_per_word"], res["real_ru"]["tok_per_word"]]
 x = range(len(labels))
-b1 = ax.bar([i - 0.19 for i in x], kv, 0.36, color=COLORS["kk"], label="казахский")
-b2 = ax.bar([i + 0.19 for i in x], rv, 0.36, color=COLORS["ru"], label="русский")
+b1 = ax.bar([i - 0.19 for i in x], kv, 0.36, color=COLORS["kk"], label="Kazakh")
+b2 = ax.bar([i + 0.19 for i in x], rv, 0.36, color=COLORS["ru"], label="Russian")
 for bars in (b1, b2):
     for b in bars:
         ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.03, f"{b.get_height():.2f}", ha="center",
                 fontsize=9, color="#1f1f1f")
 ax.set_xticks(list(x), labels)
 ax.legend(frameon=False, fontsize=9)
-style(ax, f"Токенов Qwen2.5 на одно слово", ylabel="токенов / слово")
+style(ax, "Qwen2.5 tokens per word", ylabel="tokens / word")
 save(fig, "experiments/figures/token_tax.png")

@@ -1,6 +1,6 @@
-# Проверенная связка для Kaggle/Colab (GPU T4). После первого рабочего прогона
-# замените этот файл выводом `pip freeze | grep -E "torch|transformers|peft|accelerate|bitsandbytes|numpy"`
-# из того же ноутбука, чтобы версии точно совпадали с вашими результатами.
+# Tested set of versions for Kaggle/Colab (T4 GPU). After the first successful run,
+# replace this file with the output of `pip freeze | grep -E "torch|transformers|peft|accelerate|bitsandbytes|numpy"`
+# from the same notebook, so the versions match the reported results exactly.
 torch==2.5.1
 transformers==4.46.3
 peft==0.13.2

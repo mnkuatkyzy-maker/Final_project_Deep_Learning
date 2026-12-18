@@ -1,14 +1,14 @@
-"""Генератор синтетических жалоб (kk / ru / mixed) с разметкой и вежливым ответом.
+"""Generator of synthetic complaints (kk / ru / mixed) with labels and a polite reply.
 
-Запуск:  python3 scripts/gen_synthetic.py synthetic
-Создаёт synthetic/train.jsonl (600), synthetic/val.jsonl (120) и CSV-копии.
-Для val используются отдельные варианты фраз (каждая 4-я фраза в списке),
-поэтому val не повторяет train дословно. Все примеры помечены synthetic=1.
+Run:  python3 scripts/gen_synthetic.py synthetic
+Creates synthetic/train.jsonl (600), synthetic/val.jsonl (120) and CSV copies.
+Val uses separate phrase variants (every 4th phrase in each list),
+so val never repeats train word for word. All examples are marked synthetic=1.
 """
 import csv, json, pathlib, random, sys
 
-# ---------- товары ----------
-# ru: (именительный, винительный, род m/f/n/p)
+# ---------- products ----------
+# ru: (nominative, accusative, gender m/f/n/p)
 RU_ITEMS = {
     "groceries": [("молоко", "молоко", "n"), ("овощи", "овощи", "p"), ("мясо", "мясо", "n"),
                   ("курица", "курицу", "f"), ("яйца", "яйца", "p"), ("фрукты", "фрукты", "p")],
@@ -59,8 +59,8 @@ def cap(s):
     return s[:1].upper() + s[1:]
 
 
-# ---------- фразы о проблеме ----------
-# Каждая фраза: функция (item, rnd) -> текст. Флаг True = в тексте назван товар.
+# ---------- problem phrases ----------
+# Each phrase: a function (item, rnd) -> text. Flag True = the product is named in the text.
 RU = {
     "damaged": [
         (lambda i, r: f"{cap(i[0])} {PR[i[2]]} {BROKEN[i[2]]}.", True),
@@ -177,7 +177,7 @@ KK = {
         (lambda i, r: "Курьер қабатқа көтерілмеді, өзің түс деді.", False),
     ],
 }
-# Фразы, где товар зашит в текст (используются только для своей категории)
+# Phrases with the product built into the text (used only for their own category)
 RU_CAT = {
     ("groceries", "damaged"): ["Половина яиц разбита, пакет весь мокрый.", "Помидоры раздавлены, упаковка порвана.",
                                "Молоко протекло, все продукты в пакете испачканы.", "Хлеб раздавлен, яйца треснули."],
@@ -205,7 +205,7 @@ KK_CAT = {
                                       "Зарядтағыш зарядтамайды, тек қызады.", "Шаңсорғыш бір аптадан кейін қосылмай қалды."],
 }
 
-# ---------- просьбы ----------
+# ---------- requests ----------
 REQ = {
     "ru": {"refund": ["Верните деньги.", "Прошу вернуть деньги.", "Хочу возврат средств.", "Оформите возврат, пожалуйста."],
            "replacement": ["Замените, пожалуйста, на нормальный товар.", "Прошу обменять.", "Требую замену.", "Пришлите новый взамен."],
@@ -227,7 +227,7 @@ ALLOWED = {"damaged": ["refund", "replacement", "compensation"], "poor_quality":
            "wrong_item": ["refund", "replacement"], "missing_item": ["refund", "redelivery"],
            "late": ["refund", "redelivery", "compensation"], "other": ["refund", "compensation"]}
 
-# ---------- ответы ----------
+# ---------- replies ----------
 ISSUE_RU = {"damaged": ("повреждённый товар", "повреждённом товаре"), "poor_quality": ("качество товара", "качестве товара"),
             "wrong_item": ("ошибку в заказе", "ошибке в заказе"), "missing_item": ("неполный заказ", "неполном заказе"),
             "late": ("задержку доставки", "задержке доставки"), "other": ("доставленные неудобства", "возникших неудобствах")}
@@ -257,7 +257,7 @@ def reply(lang, prob, req, r):
     return t
 
 
-# ---------- шум ----------
+# ---------- noise ----------
 TRANSLIT = str.maketrans({"ә": "а", "ғ": "г", "қ": "к", "ң": "н", "ө": "о", "ұ": "у", "ү": "у", "һ": "х", "і": "и",
                           "Ә": "А", "Ғ": "Г", "Қ": "К", "Ң": "Н", "Ө": "О", "Ұ": "У", "Ү": "У", "Һ": "Х", "І": "И"})
 KK_SWITCH = [("тапсырыс", "заказ"), ("Тапсырыс", "Заказ"), ("тауар", "товар"), ("Тауар", "Товар")]
@@ -309,7 +309,7 @@ def make(split, n, seed):
         req = "none" if r.random() < 0.35 else r.choice(ALLOWED[prob])
         tail = r.choice(pool(VENT[second], split)) if req == "none" else r.choice(pool(REQ[second][req], split))
         if lang == "mixed" and req == "none" and r.random() < 0.5:
-            # смешанный текст без просьбы: вторая фраза — эмоция на другом языке
+            # mixed text without a request: the second phrase is an emotion in the other language
             tail = r.choice(VENT[second])
         emo = r.choice(EMOJI)
         text = r.choice(OPEN[first]) + problem + " " + (tail.rstrip(".") if emo == "!!!" else tail) + emo

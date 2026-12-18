@@ -1,4 +1,4 @@
-"""Общий стиль графиков: одни цвета для одного сетапа во всех рисунках."""
+"""Shared plot style: each setup has the same color in every figure."""
 import matplotlib
 
 matplotlib.use("Agg")

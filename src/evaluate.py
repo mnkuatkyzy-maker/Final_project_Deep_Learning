@@ -1,16 +1,16 @@
-"""Метрики из сохранённых предсказаний. Модель не нужна.
+"""Metrics from saved predictions. No model needed.
 
-Один прогон:
+One run:
   python src/evaluate.py --gold synthetic/val.jsonl --pred predictions/val_fewshot_s1.jsonl
-Среднее и разброс по сидам:
+Mean and spread over seeds:
   python src/evaluate.py --gold G --pred P_s1 P_s2 P_s3
-Главное сравнение (paired bootstrap по одним и тем же жалобам):
+Main comparison (paired bootstrap over the same complaints):
   python src/evaluate.py --gold G --compare A_s1 A_s2 A_s3 --against B_s1 B_s2 B_s3
 
-Правило: невалидный JSON = 0 по всем четырём полям.
-Галлюцинация (автоматическая часть рубрики, см. README):
-  ответ пустой, ИЛИ в ответе есть число, которого нет в жалобе,
-  ИЛИ язык ответа не совпадает с языком жалобы.
+Rule: invalid JSON = 0 on all four fields.
+Hallucination (automatic part of the rubric, see README):
+  the reply is empty, OR the reply contains a number that is not in the complaint,
+  OR the reply language does not match the complaint language.
 """
 import argparse
 import csv
@@ -77,7 +77,7 @@ def summary(rows):
 
 
 def mean_over_seeds(gold, paths):
-    """Для каждой жалобы: средний score по сидам. Так bootstrap учитывает все сиды."""
+    """Per complaint: mean score over seeds, so the bootstrap uses all seeds."""
     per = [[r["score"] for r in score(gold, p)] for p in paths]
     return np.mean(per, axis=0), [summary(score(gold, p))["field_acc"] for p in paths]
 
@@ -95,9 +95,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--gold", required=True)
     ap.add_argument("--pred", nargs="*")
-    ap.add_argument("--compare", nargs="*", help="предсказания метода A (по одному файлу на сид)")
-    ap.add_argument("--against", nargs="*", help="предсказания baseline B (по одному файлу на сид)")
-    ap.add_argument("--errors", default=None, help="сохранить построчные ошибки в CSV")
+    ap.add_argument("--compare", nargs="*", help="predictions of method A (one file per seed)")
+    ap.add_argument("--against", nargs="*", help="predictions of baseline B (one file per seed)")
+    ap.add_argument("--errors", default=None, help="save per-row errors to a CSV")
     ap.add_argument("--n_boot", type=int, default=10000)
     a = ap.parse_args()
     gold = load_gold(a.gold)
@@ -115,11 +115,11 @@ if __name__ == "__main__":
                     w.writeheader()
                     w.writerows([r for r in rows if r["score"] < 1])
         if len(accs) > 1:
-            print(f"field_acc по {len(accs)} сидам: mean={np.mean(accs):.4f} std={np.std(accs, ddof=1):.4f}")
+            print(f"field_acc over {len(accs)} seeds: mean={np.mean(accs):.4f} std={np.std(accs, ddof=1):.4f}")
 
     if a.compare and a.against:
         A, a_seeds = mean_over_seeds(gold, a.compare)
         B, b_seeds = mean_over_seeds(gold, a.against)
         d, lo, hi = paired_bootstrap(A, B, a.n_boot)
-        print(f"A по сидам: {np.round(a_seeds, 4).tolist()}  B по сидам: {np.round(b_seeds, 4).tolist()}")
-        print(f"A - B = {d:+.4f}  95% CI [{lo:+.4f}, {hi:+.4f}]  (paired bootstrap, n={len(A)}, {a.n_boot} повторов)")
+        print(f"A per seed: {np.round(a_seeds, 4).tolist()}  B per seed: {np.round(b_seeds, 4).tolist()}")
+        print(f"A - B = {d:+.4f}  95% CI [{lo:+.4f}, {hi:+.4f}]  (paired bootstrap, n={len(A)}, {a.n_boot} resamples)")

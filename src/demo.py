@@ -1,4 +1,4 @@
-"""Демо одной командой на новой жалобе:
+"""One-command demo on a new complaint:
   python src/demo.py --adapter runs/lora_r8_s1 "Домбыра сынып келді, ақшамды қайтарыңыздар"
 """
 import argparse
@@ -28,7 +28,7 @@ raw = tok.decode(gen[0, enc["input_ids"].shape[1]:], skip_special_tokens=True)
 obj, reply = parse_output(raw)
 print("RAW:\n" + raw)
 if obj is None:
-    print("\nНевалидный JSON")
+    print("\nInvalid JSON")
 else:
-    print("\nНормализовано:", {k: normalize(k, obj.get(k)) for k in FIELDS})
-    print("Ответ клиенту:", reply)
+    print("\nNormalized:", {k: normalize(k, obj.get(k)) for k in FIELDS})
+    print("Reply to the customer:", reply)

@@ -1,8 +1,8 @@
-"""Демо на Streamlit: жалоба → JSON + вежливый ответ, few-shot и LoRA рядом.
+"""Streamlit demo: complaint → JSON + polite reply, few-shot and LoRA side by side.
 
-Локально (на защите):   streamlit run streamlit_app.py
-Адаптер: папка runs/lora_r8_s1 или id на Hugging Face Hub (поле в боковой панели или переменная ADAPTER).
-Проверка интерфейса без модели:   DEMO_FAKE=1 streamlit run streamlit_app.py
+Locally (at the defense):   streamlit run streamlit_app.py
+Adapter: the runs/lora_r8_s1 folder or a Hugging Face Hub id (sidebar field or the ADAPTER variable).
+Check the UI without a model:   DEMO_FAKE=1 streamlit run streamlit_app.py
 """
 import contextlib
 import glob
@@ -19,29 +19,29 @@ from schema import FIELDS, load_jsonl, normalize, parse_output  # noqa: E402
 
 FAKE = os.environ.get("DEMO_FAKE") == "1"
 EXAMPLES = {
-    "kk: сынған домбыра": "Домбыра сынып келді, ақшамды қайтарыңыздар",
-    "ru: опоздание": "Заказ опоздал на три дня, курьер даже не позвонил",
-    "mixed: телефонное письмо": "тапсырыс келмеди уже неделю жду верните деньги",
-    "kk: не тот товар": "Маған басқа түсті көрпе келді, ауыстырып беріңіздерші",
+    "kk: broken dombra": "Домбыра сынып келді, ақшамды қайтарыңыздар",
+    "ru: late delivery": "Заказ опоздал на три дня, курьер даже не позвонил",
+    "mixed: phone-style typing": "тапсырыс келмеди уже неделю жду верните деньги",
+    "kk: wrong item": "Маған басқа түсті көрпе келді, ауыстырып беріңіздерші",
 }
-LABELS = {"product": "Товар", "problem_type": "Проблема", "customer_request": "Требование", "language": "Язык"}
+LABELS = {"product": "Product", "problem_type": "Problem", "customer_request": "Request", "language": "Language"}
 
-st.set_page_config(page_title="Жалобы kk/ru: few-shot vs LoRA", page_icon="📦", layout="wide")
+st.set_page_config(page_title="kk/ru complaints: few-shot vs LoRA", page_icon="📦", layout="wide")
 
 with st.sidebar:
-    st.header("Модель")
-    base = st.text_input("Базовая модель", os.environ.get("BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct"))
+    st.header("Model")
+    base = st.text_input("Base model", os.environ.get("BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct"))
     default_ad = os.environ.get("ADAPTER") or next(iter(sorted(glob.glob("runs/lora_r*_s1"))), "")
-    adapter = st.text_input("Адаптер LoRA (папка или id на Hub)", default_ad)
-    shots_k = st.slider("Примеров в few-shot", 0, 6, 4)
-    seed = st.number_input("Сид few-shot", 1, 3, 1)
+    adapter = st.text_input("LoRA adapter (folder or Hub id)", default_ad)
+    shots_k = st.slider("Few-shot examples", 0, 6, 4)
+    seed = st.number_input("Few-shot seed", 1, 3, 1)
     max_new = st.slider("max_new_tokens", 50, 300, 200, 10)
-    st.caption("Декодирование greedy (do_sample=False), как в экспериментах.")
+    st.caption("Greedy decoding (do_sample=False), as in the experiments.")
     if FAKE:
-        st.warning("DEMO_FAKE=1: модель не загружается, ответы ненастоящие")
+        st.warning("DEMO_FAKE=1: no model is loaded, the answers are fake")
 
 
-@st.cache_resource(show_spinner="Загружаю модель…")
+@st.cache_resource(show_spinner="Loading the model…")
 def get_model(base, adapter):
     from common import load_model
     return load_model(base, adapter=adapter or None)
@@ -53,7 +53,7 @@ def get_train():
 
 
 def generate(text, mode):
-    """mode: 'lora' — с адаптером, 'fewshot' — тот же model с выключенным адаптером + примеры в промпте."""
+    """mode: 'lora' = with the adapter, 'fewshot' = the same model with the adapter disabled + examples in the prompt."""
     shots = pick_fewshot(get_train(), shots_k, seed) if mode == "fewshot" and shots_k else []
     if FAKE:
         time.sleep(0.4)
@@ -80,34 +80,34 @@ def generate(text, mode):
 def show(col, title, text, mode):
     with col:
         st.subheader(title)
-        with st.spinner("Генерирую…"):
+        with st.spinner("Generating…"):
             raw, sec, n_in, n_shots = generate(text, mode)
         obj, reply = parse_output(raw)
         if obj is None:
-            st.error("Невалидный JSON → в реальной системе жалоба ушла бы оператору")
+            st.error("Invalid JSON → in a real system this complaint would go to a human operator")
         else:
             lines = []
             for k in FIELDS:
                 v = normalize(k, obj.get(k))
-                lines.append(f"| {LABELS[k]} | `{v}` |" if v != "__invalid__" else f"| {LABELS[k]} | ⚠ `{obj.get(k)}` (нет в схеме) |")
-            st.markdown("| Поле | Значение |\n|---|---|\n" + "\n".join(lines))
-            st.markdown("**Ответ клиенту**")
-            st.info(reply or "(пусто)")
-        st.caption(f"{sec:.1f} с · {n_in} токенов на входе · примеров в промпте: {n_shots}")
-        with st.expander("Сырой вывод модели"):
+                lines.append(f"| {LABELS[k]} | `{v}` |" if v != "__invalid__" else f"| {LABELS[k]} | ⚠ `{obj.get(k)}` (not in the schema) |")
+            st.markdown("| Field | Value |\n|---|---|\n" + "\n".join(lines))
+            st.markdown("**Reply to the customer**")
+            st.info(reply or "(empty)")
+        st.caption(f"{sec:.1f} s · {n_in} input tokens · examples in prompt: {n_shots}")
+        with st.expander("Raw model output"):
             st.code(raw, language="json")
 
 
-tab_demo, tab_res = st.tabs(["Демо", "Результаты экспериментов"])
+tab_demo, tab_res = st.tabs(["Demo", "Experiment results"])
 
 with tab_demo:
-    st.title("Жалобы на казахском и русском")
-    st.write("Модель ≤1.5B определяет **товар, проблему, требование и язык** и пишет вежливый ответ. "
-             "Слева — few-shot (без обучения), справа — та же модель с LoRA-адаптером.")
-    pick = st.radio("Пример", list(EXAMPLES), horizontal=True)
-    text = st.text_area("Жалоба", EXAMPLES[pick], height=110)
-    modes = st.multiselect("Что сравнить", ["few-shot", "LoRA"], default=["few-shot", "LoRA"] if adapter or FAKE else ["few-shot"])
-    if st.button("Разобрать жалобу", type="primary") and text.strip():
+    st.title("Complaints in Kazakh and Russian")
+    st.write("A ≤1.5B model identifies the **product, problem, request and language** and writes a polite reply. "
+             "Left: few-shot (no training); right: the same model with a LoRA adapter.")
+    pick = st.radio("Example", list(EXAMPLES), horizontal=True)
+    text = st.text_area("Complaint", EXAMPLES[pick], height=110)
+    modes = st.multiselect("Compare", ["few-shot", "LoRA"], default=["few-shot", "LoRA"] if adapter or FAKE else ["few-shot"])
+    if st.button("Analyze complaint", type="primary") and text.strip():
         cols = st.columns(len(modes) or 1)
         for col, m in zip(cols, modes):
             show(col, m, text, "fewshot" if m == "few-shot" else "lora")
@@ -115,9 +115,9 @@ with tab_demo:
 with tab_res:
     figs = sorted(glob.glob("experiments/figures/*.png"))
     if not figs:
-        st.write("Графиков пока нет: они появятся в `experiments/figures/` после запусков в Kaggle.")
-    names = {"token_tax": "Налог на казахский", "learning_curve": "Кривая обучения", "cost": "Цена в тенге",
-             "adapter_map": "Карта адаптера"}
+        st.write("No figures yet: they will appear in `experiments/figures/` after the Kaggle/Colab runs.")
+    names = {"token_tax": "Kazakh token tax", "learning_curve": "Learning curve", "cost": "Cost in tenge",
+             "adapter_map": "Adapter map"}
     for i in range(0, len(figs), 2):
         cs = st.columns(2)
         for c, f in zip(cs, figs[i:i + 2]):
