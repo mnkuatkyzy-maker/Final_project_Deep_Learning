@@ -45,7 +45,10 @@ setup = "qlora" if a.qlora else "lora"
 out = a.out or f"runs/{setup}_r{a.rank}{f'_n{a.n_train}' if a.n_train else ''}_s{a.seed}"
 model, tok = load_model(a.model, qlora=a.qlora, for_training=True)
 if a.qlora:
-    model = prepare_model_for_kbit_training(model)
+    # Non-reentrant gradient checkpointing lets gradients reach LoRA through the frozen 4-bit layers.
+    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True,
+                                            gradient_checkpointing_kwargs={"use_reentrant": False})
+    model.enable_input_require_grads()  # embedding outputs require grad, so backward reaches LoRA
 cfg = LoraConfig(r=a.rank, lora_alpha=a.alpha or 2 * a.rank, lora_dropout=0.05, bias="none",
                  target_modules=["q_proj", "k_proj", "v_proj", "o_proj"], task_type="CAUSAL_LM")
 model = get_peft_model(model, cfg)
