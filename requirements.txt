@@ -1,11 +1,11 @@
-# Tested set of versions for Kaggle/Colab (T4 GPU). After the first successful run,
-# replace this file with the output of `pip freeze | grep -E "torch|transformers|peft|accelerate|bitsandbytes|numpy"`
-# from the same notebook, so the versions match the reported results exactly.
-torch==2.5.1
-transformers==4.46.3
-peft==0.13.2
-accelerate==1.1.1
-bitsandbytes==0.44.1
-numpy==1.26.4
-matplotlib==3.9.2
-safetensors==0.4.5
+# Torch and numpy are NOT pinned: use the CUDA build of torch that Kaggle/Colab already provide
+# (reinstalling torch or downgrading numpy breaks their preinstalled packages).
+# The exact versions of every run are written to experiments/log.csv (torch, transformers, peft).
+# After the first successful run, record them here with:
+#   pip freeze | grep -iE "^(torch|transformers|peft|accelerate|bitsandbytes|numpy)=="
+transformers>=4.46,<5
+peft>=0.13
+accelerate>=1.1
+bitsandbytes>=0.45
+matplotlib
+safetensors
