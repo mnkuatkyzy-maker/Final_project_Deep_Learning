@@ -4,6 +4,8 @@ Repository: https://github.com/mnkuatkyzy-maker/Final_project_Deep_Learning
 
 **Research question:** what is the cheapest way to adapt a small LLM (≤1.5B parameters, Qwen2.5-1.5B-Instruct) to customer complaints written in Kazakh, Russian, or a mix of both?
 
+**Hypothesis.** LoRA fine-tuning on synthetic complaints will beat the few-shot baseline on the real test set by at least 10 points of field accuracy (the 95% CI of LoRA − few-shot will be above 0), because few-shot sees only 4 examples and does not learn the label rules. QLoRA will reach accuracy within 3 points of LoRA while using less peak GPU memory, but will be slower per request. All setups will score lower on Kazakh and mixed complaints than on Russian ones, and LoRA will over-predict explicit customer requests because they are much more frequent in the synthetic training data than in real complaints.
+
 We compare three approaches:
 
 | Setup | What changes | Seeds |
