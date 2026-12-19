@@ -4,7 +4,14 @@ import datetime
 import os
 import platform
 
-import torch
+# Colab/Kaggle preinstall TensorFlow and JAX; we only use PyTorch, so stop transformers importing them.
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_FLAX", "0")
+# One GPU only: on Kaggle "T4 x2" the Trainer would otherwise wrap the model in DataParallel,
+# which doubles the effective batch (different training setup) and crashes the 4-bit QLoRA model.
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
+
+import torch  # noqa: E402
 
 LOG = os.path.join(os.path.dirname(__file__), "..", "experiments", "log.csv")
 LOG_COLS = ["time", "kind", "setup", "model", "rank", "seed", "data", "n", "train_time_s", "peak_mem_gb",
