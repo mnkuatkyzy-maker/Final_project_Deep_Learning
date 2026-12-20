@@ -57,7 +57,27 @@ Paired bootstrap (10,000 resamples, per-complaint scores averaged over the 3 see
 - Few-shot copies labels from its 4 prompt examples (seed 1): it predicts `language = ru` for 153 of 161 complaints, `electronics` (absent from the test set) for 101 and `wrong_item` for 83. Some replies are in the wrong language or are not text at all.
 - LoRA falls back to `product = unspecified` (78–96 predictions per seed vs 36 in the labels) and writes template replies that promise a refund the customer did not ask for.
 - On mixed complaints QLoRA is 12 points below LoRA (0.29 vs 0.41), but there are only 13 such complaints.
-- Manual error analysis (30 LoRA errors, `experiments/errors_review.csv`) and the manual hallucination check (point 4 of the rubric, `experiments/hallucination_review.csv`): ⟨to be added⟩.
+- **Manual error analysis** (30 LoRA seed-1 errors: kk 12, ru 12, mixed 6; `experiments/errors_review.csv`, column `category`):
+
+  | Cause | kk | ru | mixed | all |
+  |---|---|---|---|---|
+  | `implicit_product`: product not named, has to be inferred from the shop or context | 5 | 5 | 2 | 12 |
+  | `kk_language`: a Kazakh word or phrase not understood (домбыра, көрпе, матырас) | 5 | 0 | 2 | 7 |
+  | `several_problems`: several complaints in one text, a secondary one chosen | 0 | 4 | 0 | 4 |
+  | `ambiguous_label`: the gold label itself is debatable | 1 | 3 | 0 | 4 |
+  | `not_in_synthetic`: a complaint type absent from the synthetic data (platform limits, extra fees) | 1 | 0 | 1 | 2 |
+  | `other` | 0 | 0 | 1 | 1 |
+
+  Kazakh errors come from vocabulary and short texts without context; Russian errors from long reviews with several problems. Across all 30, the model also tends to add a request the customer never made (refund, replacement, compensation) and to call quality problems `damaged`, the same shift as in the label counts above. 4 of 30 errors are on debatable gold labels; the test labels were not changed.
+- **Manual hallucination check** (point 4 of the rubric; the same 30 random test complaints for every setup, seed 1; `experiments/hallucination_review.csv`). Rule: 1 if the reply states a fact not in the complaint, names the wrong problem, or promises an action the customer did not ask for; a conditional offer ("if you want a refund, tell us") or an on-topic offer is 0.
+
+  | Setup | all | kk | ru | mixed |
+  |---|---|---|---|---|
+  | Few-shot | 19/30 | 8/8 | 10/18 | 1/4 |
+  | LoRA | 18/30 | 4/8 | 12/18 | 2/4 |
+  | QLoRA | 17/30 | 7/8 | 9/18 | 1/4 |
+
+  The automatic check (0.30 vs 0.002) underestimates the problem for the fine-tuned models: their replies are fluent and in the right language, but more than half still name the wrong problem or promise a refund or replacement nobody asked for. They copy the synthetic reply templates, where a request is present in 65% of examples. Few-shot invents in a different way: made-up facts ("we checked your order", "you forgot two batteries") and broken Kazakh. With 30 replies per setup the differences between the three setups are within noise (95% CI for 18/30 is about ±0.18).
 
 **Adapter weights:** https://huggingface.co/mnkuatkyzy/dssc5113-kk-ru-complaints-lora (LoRA and QLoRA, r=32, seeds 1–3, one subfolder each):
 
@@ -179,7 +199,7 @@ python src/evaluate.py --gold synthetic/val.jsonl --compare predictions/val_lora
 python src/learning_curve.py --gold synthetic/val.jsonl --rank 32
 
 # Cost (prices are assumptions, see below) and the per-error table
-python src/cost.py --data test_labeled --gpu_usd_hour 0.35 --usd_kzt 520 --acc fewshot=0.291 lora=0.505 qlora=0.500
+python src/cost.py --data test_labeled --rank 32 --gpu_usd_hour 0.35 --usd_kzt 520 --acc fewshot=0.291 lora=0.505 qlora=0.500
 python src/evaluate.py --gold $G --pred predictions/test_labeled_lora_lora_r32_s1_s1.jsonl --errors experiments/errors_lora_s1.csv
 ```
 
@@ -209,6 +229,8 @@ The main question is which adaptation is **cheapest** at sufficient quality. Eac
    | LoRA | 10,011 ₸ | 391 ₸ | 466 |
    | QLoRA | 10,019 ₸ | 541 ₸ | 336 |
 
+   `cost.py` prints 11.07 GB as LoRA training memory: it takes the maximum over all r=32 LoRA runs in the log, including an early run that used both GPUs by mistake. The three single-GPU runs peak at ≈10.5 GB, the value in the main table.
+
    GPU training itself costs only about 11–19 ₸; the one-off cost is almost all human time. There is **no break-even point**: few-shot is cheaper for every complaint even though its prompt is about 5× longer (≈1,080 vs ≈210 input tokens). Likely reasons: the outputs have the same length in characters, but LoRA answers Kazakh complaints in Kazakh (≈1.8× more tokens, see the token tax) while few-shot answers almost everything in Russian; the unmerged adapter adds extra matrix products at every generated token; QLoRA also dequantizes the 4-bit weights at every step. LoRA is still the better choice per correct answer, since few-shot is 21 points less accurate.
 4. **Robustness** (`perturb.py`): the same test set without Kazakh letters, in lowercase and without punctuation, the way people type on a phone. Run once, after the main test evaluation.
 
@@ -218,7 +240,7 @@ The main question is which adaptation is **cheapest** at sufficient quality. Eac
    | LoRA | 0.505 | 0.447 | **−5.8 points** [−8.5, −3.2] |
 
    LoRA loses more, mostly on `product` (0.40 → 0.30) and on mixed complaints (0.41 → 0.21), although part of the synthetic train data was already written without Kazakh letters. It is still 16 points above clean few-shot.
-5. **Adapter map** (`adapter_map.py`, `adapter_map.png`): ‖ΔW‖ = (α/r)·‖BA‖ for every layer and matrix. The largest updates are in `o_proj` (mean 0.70) and `q_proj` (0.61); `k_proj` and `v_proj` change less (0.24 and 0.26; their matrices are 6× smaller because of grouped-query attention). Upper layers change more than lower ones (0.50 vs 0.40), most of all layers 21–26. LoRA and QLoRA maps are almost identical, so 4-bit quantization of the base model does not change where the adapter learns.
+5. **Adapter map** (`adapter_map.py`, `adapter_map.png`): ‖ΔW‖ = (α/r)·‖BA‖ for every layer and matrix. The largest updates are in `o_proj` (mean 0.70) and `q_proj` (0.61); `k_proj` and `v_proj` change less (0.24 and 0.26). Most of this gap is a size effect: with grouped-query attention the k/v matrices are 6× smaller. Per element (‖ΔW‖ / √(number of entries), seed 1) the four matrices are close: o 0.46, v 0.42, q 0.40, k 0.38 (×10⁻³), so only `o_proj`, which writes the attention output back into the residual stream, stands out slightly. Upper layers change more than lower ones (0.50 vs 0.40), most of all layers 21–26. LoRA and QLoRA maps are almost identical, so 4-bit quantization of the base model does not change where the adapter learns.
 6. **Demo** (`streamlit_app.py`): runs on a laptop and shows few-shot and LoRA answers side by side from one model, switching with `disable_adapter()`. The second tab shows all figures. On an 8 GB Apple M2 the model loads in fp16 on the GPU (MPS) in about a minute and answers in 6–13 s. Outputs on a Mac can differ slightly from the T4 runs; all reported numbers come from Kaggle.
 
        pip install -r requirements_demo.txt
@@ -243,5 +265,5 @@ Points 1–3 are computed by `evaluate.py`. Point 4 is checked by hand on a rand
 - [x] Val runs on Kaggle (few-shot, LoRA, QLoRA × 3 seeds; rank chosen)
 - [x] Test runs (once, at the end), robustness, cost, learning curve, adapter map
 - [x] Adapter weights on Hugging Face Hub
-- [ ] Manual error analysis and manual hallucination check
-- [ ] Report and slides
+- [x] Manual error analysis and manual hallucination check
+- [x] Report: [`report/report.pdf`](report/report.pdf) (built by `python report/build_report.py`, which also fills in the manual-check numbers once the review tables are complete); slides: 5-slide deck presented at the defense

@@ -1,7 +1,7 @@
 """Streamlit demo: complaint â†’ JSON + polite reply, few-shot and LoRA side by side.
 
 Locally (at the defense):   streamlit run streamlit_app.py
-Adapter: the runs/lora_r8_s1 folder or a Hugging Face Hub id (sidebar field or the ADAPTER variable).
+Adapter: the runs/lora_r32_s1 folder (main setup) or a Hugging Face Hub id (sidebar field or the ADAPTER variable).
 Check the UI without a model:   DEMO_FAKE=1 streamlit run streamlit_app.py
 """
 import contextlib
@@ -31,7 +31,9 @@ st.set_page_config(page_title="kk/ru complaints: few-shot vs LoRA", page_icon="ð
 with st.sidebar:
     st.header("Model")
     base = st.text_input("Base model", os.environ.get("BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct"))
-    default_ad = os.environ.get("ADAPTER") or next(iter(sorted(glob.glob("runs/lora_r*_s1"))), "")
+    # the main adapter (full train, r=32); learning-curve adapters (runs/lora_r32_n*_s1) are not used here
+    found = [p for p in ("runs/lora_r32_s1", "runs/lora_r8_s1") if os.path.isdir(p)]
+    default_ad = os.environ.get("ADAPTER") or (found[0] if found else "")
     adapter = st.text_input("LoRA adapter (folder or Hub id)", default_ad)
     shots_k = st.slider("Few-shot examples", 0, 6, 4)
     seed = st.number_input("Few-shot seed", 1, 3, 1)
@@ -123,7 +125,7 @@ with tab_res:
         for c, f in zip(cs, figs[i:i + 2]):
             key = os.path.splitext(os.path.basename(f))[0]
             c.markdown(f"**{names.get(key, key)}**")
-            c.image(f, use_container_width=True)
+            c.image(f, width="stretch")
     for j in sorted(glob.glob("experiments/*.json")):
         with st.expander(os.path.basename(j)):
             st.json(json.load(open(j)))
