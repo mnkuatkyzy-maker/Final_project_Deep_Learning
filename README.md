@@ -18,6 +18,58 @@ For each complaint the model outputs a JSON object with `product`, `problem_type
 
 **Main metric:** exact-match accuracy averaged over the 4 fields. Invalid JSON scores 0 on all fields. Setups are compared with a **paired bootstrap 95% CI** (10,000 resamples) on the same test complaints.
 
+## Results on the test set (161 real complaints, 3 seeds, R = 32)
+
+Hardware: Kaggle, one Tesla T4 (16 GB) per run, Python 3.13.16, torch 2.11.0+cu130, transformers 4.57.6, peft 0.21.2 (all versions: `requirements_frozen.txt`). Every number below can be recomputed from the files in `predictions/` and `experiments/log.csv` without a GPU (commands in [Reproduce every number](#reproduce-every-number)).
+
+| Setup | field_acc (mean ± std) | valid JSON | auto hallucination | kk / ru / mixed | latency per complaint | peak memory, inference | training |
+|---|---|---|---|---|---|---|---|
+| Few-shot | 0.291 ± 0.015 | 0.998 | 0.30 | 0.10 / 0.45 / 0.08 | 4.5 s | 3.2 GB | none |
+| LoRA r=32 | **0.505 ± 0.021** | 1.000 | 0.002 | 0.44 / 0.56 / 0.41 | 7.7 s | 3.0 GB | 226 s, 10.5 GB |
+| QLoRA r=32 | 0.500 ± 0.004 | 1.000 | 0.002 | 0.44 / 0.57 / 0.29 | 10.7 s | 1.2 GB | 374 s, 5.4 GB |
+| Majority class (same label for every complaint) | 0.559 | – | – | – | – | – | – |
+
+LoRA per field: product 0.40, problem_type 0.44, customer_request 0.30, language 0.87.
+
+Paired bootstrap (10,000 resamples, per-complaint scores averaged over the 3 seeds):
+
+| Comparison | Difference | 95% CI |
+|---|---|---|
+| LoRA − few-shot | **+0.214** | [+0.177, +0.252] |
+| QLoRA − few-shot | +0.209 | [+0.174, +0.244] |
+| QLoRA − LoRA | −0.005 | [−0.030, +0.020] |
+| LoRA − majority class | **−0.054** | [−0.100, −0.007] |
+| QLoRA − majority class | −0.059 | [−0.104, −0.014] |
+
+**Hypothesis check.**
+
+| Part of the hypothesis | Result | Verdict |
+|---|---|---|
+| LoRA beats few-shot by ≥ 10 points, CI above 0 | +21.4 points, CI [+17.7, +25.2] | confirmed |
+| QLoRA within 3 points of LoRA | −0.5 points, CI [−3.0, +2.0]; the lower bound is exactly at the threshold | confirmed, borderline |
+| QLoRA uses less memory but is slower | training 5.4 vs 10.5 GB, inference 1.2 vs 3.0 GB; 10.7 vs 7.7 s per complaint | confirmed |
+| Kazakh and mixed complaints score lower than Russian | true for all three setups (table above) | confirmed |
+| LoRA over-predicts explicit requests | LoRA (seed 1) predicts a request in 123 of 161 complaints; only 6 complaints contain one | confirmed |
+
+**Negative result: LoRA does not beat a trivial baseline.** Predicting `groceries / poor_quality / none / ru` for every complaint scores 0.559, which is significantly above LoRA (−5.4 points, CI [−10.0, −0.7]). The reason is `customer_request`: an explicit request appears in 65% of the synthetic training complaints but in only 4% of the real test complaints, so the trivial `none` gets 0.96 on that field while LoRA gets 0.30. The majority labels are counted on the test set itself, so this baseline is optimistic, but the gap shows that the synthetic label distribution, not the model size, limits the result. Without `customer_request` (3 fields) the order is LoRA 0.571 > QLoRA 0.541 > majority 0.424 > few-shot 0.350; LoRA − majority = +0.147, CI [+0.088, +0.209].
+
+**Main error patterns** (from `experiments/errors_lora_s1.csv` and the saved predictions):
+- Few-shot copies labels from its 4 prompt examples (seed 1): it predicts `language = ru` for 153 of 161 complaints, `electronics` (absent from the test set) for 101 and `wrong_item` for 83. Some replies are in the wrong language or are not text at all.
+- LoRA falls back to `product = unspecified` (78–96 predictions per seed vs 36 in the labels) and writes template replies that promise a refund the customer did not ask for.
+- On mixed complaints QLoRA is 12 points below LoRA (0.29 vs 0.41), but there are only 13 such complaints.
+- Manual error analysis (30 LoRA errors, `experiments/errors_review.csv`) and the manual hallucination check (point 4 of the rubric, `experiments/hallucination_review.csv`): ⟨to be added⟩.
+
+**Adapter weights:** https://huggingface.co/mnkuatkyzy/dssc5113-kk-ru-complaints-lora (LoRA and QLoRA, r=32, seeds 1–3, one subfolder each):
+
+```python
+from peft import PeftModel
+model = PeftModel.from_pretrained(base_model, "mnkuatkyzy/dssc5113-kk-ru-complaints-lora", subfolder="lora_r32_s1")
+```
+
+## Rank choice (on val)
+
+LoRA r=8 vs r=32, seed 1, 120 synthetic val complaints: field accuracy 0.548 vs 0.613, paired bootstrap 95% CI of r32 − r8 = [+0.035, +0.094]. Training time and peak memory were almost the same (≈230 s, ≈10.5 GB on a T4), so **R = 32** is the main setup. The r=8 runs (3 seeds, LoRA and QLoRA) are kept as a rank ablation.
+
 ## Test set (frozen before training)
 
 - `data/test_labeled.csv`: **161 real complaints, labeled by hand** by the author, with notes on ambiguous cases.
@@ -75,7 +127,8 @@ Examples of ambiguous cases from the test set:
 | `src/prompt.py` | system prompt, target format, seeded few-shot example selection |
 | `src/train_lora.py` | LoRA / QLoRA (`--qlora`) training; loss only on answer tokens (prompt masked with -100) |
 | `src/predict.py` | greedy generation; saves predictions and latency to `predictions/` |
-| `src/evaluate.py` | metrics from saved predictions, mean±std over seeds, paired bootstrap, error export |
+| `src/evaluate.py` | metrics from saved predictions, mean±std over seeds, paired bootstrap, error export, `--fields` for a subset of fields |
+| `src/baseline.py` | majority-class baseline (the same label for every complaint) |
 | `src/demo.py` | one-command demo on a new complaint |
 | `src/token_tax.py` | tokens per word, Kazakh vs Russian |
 | `src/learning_curve.py` | LoRA accuracy vs number of training examples, against few-shot |
@@ -84,29 +137,89 @@ Examples of ambiguous cases from the test set:
 | `src/adapter_map.py` | heatmap of ‖ΔW‖ per layer and per q/k/v/o matrix |
 | `run_kaggle.ipynb` | the full run order for Kaggle / Colab (T4 GPU) |
 | `experiments/log.csv` | log of every run, including failed ones (written automatically) |
+| `predictions/` | raw output of every run on val and test; all reported numbers are computed from these files |
 | `streamlit_app.py`, `space/` | demos (Streamlit locally, Gradio on Hugging Face Spaces) |
 | `labeler.html` | offline page used for manual labeling |
 | `scripts/build.py`, `scripts/gen_synthetic.py` | test set cleaning and synthetic data generation |
 
-**How to run:** open `run_kaggle.ipynb` on Kaggle (GPU T4) and run the cells in order. The test set is evaluated **once**, in section 5, after all choices have been made on val.
+## How to run
 
-Recompute the main result from saved predictions (no GPU needed):
+Open `run_kaggle.ipynb` on Kaggle (GPU T4) and run the cells in order. All choices (rank, epochs) were made on val; the test set was evaluated **once**, in section 5. A full rerun from scratch takes about 11 GPU-hours (1.4 h training, 9.8 h generation, mostly because of 3 seeds and the learning curve).
 
-    python src/evaluate.py --gold data/test_labeled.csv --compare predictions/test_labeled_lora_*.jsonl --against predictions/test_labeled_fewshot_s*.jsonl
+## Reproduce every number
+
+No GPU and no model are needed: every command reads the saved predictions and takes about a second.
+
+```bash
+pip install -r requirements.txt
+G=data/test_labeled.csv
+
+# Main table: mean ± std over seeds (field_acc, valid JSON, hallucination, per field, per language, latency)
+python src/evaluate.py --gold $G --pred predictions/test_labeled_fewshot_s*.jsonl
+python src/evaluate.py --gold $G --pred predictions/test_labeled_lora_*.jsonl
+python src/evaluate.py --gold $G --pred predictions/test_labeled_qlora_*.jsonl
+
+# Paired bootstrap
+python src/evaluate.py --gold $G --compare predictions/test_labeled_lora_*.jsonl  --against predictions/test_labeled_fewshot_s*.jsonl
+python src/evaluate.py --gold $G --compare predictions/test_labeled_qlora_*.jsonl --against predictions/test_labeled_fewshot_s*.jsonl
+python src/evaluate.py --gold $G --compare predictions/test_labeled_qlora_*.jsonl --against predictions/test_labeled_lora_*.jsonl
+
+# Majority-class baseline and the 3-field accuracy (without customer_request)
+python src/baseline.py --gold $G --out predictions/test_labeled_majority.jsonl
+python src/evaluate.py --gold $G --compare predictions/test_labeled_lora_*.jsonl --against predictions/test_labeled_majority.jsonl
+python src/evaluate.py --gold $G --pred predictions/test_labeled_lora_*.jsonl --fields product problem_type language
+
+# Robustness: rebuild the noisy test set (deterministic) and compare noisy vs clean
+python src/perturb.py --src $G --out data/test_noisy.csv
+python src/evaluate.py --gold data/test_noisy.csv --compare predictions/test_noisy_lora_*.jsonl --against predictions/test_labeled_lora_*.jsonl
+python src/evaluate.py --gold data/test_noisy.csv --compare predictions/test_noisy_fewshot_s*.jsonl --against predictions/test_labeled_fewshot_s*.jsonl
+
+# Rank choice on val (r32 vs r8, seed 1) and the learning curve
+python src/evaluate.py --gold synthetic/val.jsonl --compare predictions/val_lora_lora_r32_s1_s1.jsonl --against predictions/val_lora_lora_r8_s1_s1.jsonl
+python src/learning_curve.py --gold synthetic/val.jsonl --rank 32
+
+# Cost (prices are assumptions, see below) and the per-error table
+python src/cost.py --data test_labeled --gpu_usd_hour 0.35 --usd_kzt 520 --acc fewshot=0.291 lora=0.505 qlora=0.500
+python src/evaluate.py --gold $G --pred predictions/test_labeled_lora_lora_r32_s1_s1.jsonl --errors experiments/errors_lora_s1.csv
+```
+
+The adapter map needs the adapter folders: download them from the Hugging Face link above into `runs/`, then run `python src/adapter_map.py runs/lora_r32_s1 runs/qlora_r32_s1`.
 
 ## Additional experiments
 
-The main question is which adaptation is **cheapest** at sufficient quality. Each experiment looks at cost from a different side. Figures go to `experiments/figures/`.
+The main question is which adaptation is **cheapest** at sufficient quality. Each experiment looks at cost from a different side. Figures are in `experiments/figures/`.
 
-1. **Kazakh token tax** (`token_tax.py`), already measured for the Qwen2.5 tokenizer:
+1. **Kazakh token tax** (`token_tax.py`, `token_tax.png`):
    - The same meaning in Kazakh takes **1.81× more tokens** than in Russian (277 vs 153 tokens on 12 parallel sentences).
    - On real test complaints: 4.21 tokens per word in Kazakh vs 2.27 in Russian.
    - Consequences: Kazakh complaints are slower and more expensive, less text fits into the 512-token window, and a few-shot prompt with Kazakh examples is especially long.
-2. **Learning curve** (`learning_curve.py`, val only): LoRA trained on 50, 100, 200, 400 and 600 examples, 2 seeds per point. How many labeled examples are needed to beat few-shot?
-3. **Cost in tenge** (`cost.py`): total(N) = one-off cost (GPU training time + human hours on data) + N × latency × GPU price. Few-shot costs nothing upfront, but its longer prompt makes every complaint more expensive. The script finds the break-even number of complaints.
-4. **Robustness** (`perturb.py`): the same test set without Kazakh letters, in lowercase and without punctuation, the way people type on a phone. Each method is compared with itself (clean vs noisy) with a paired bootstrap. Run once, after the main test evaluation.
-5. **Adapter map** (`adapter_map.py`): ‖ΔW‖ = (α/r)·‖BA‖ for every layer and matrix. Shows where LoRA changes the model most (upper or lower layers, q/v or k/o) and compares LoRA with QLoRA.
-6. **Demo** (`streamlit_app.py`): runs on a laptop and shows few-shot and LoRA answers side by side from one model, switching with `disable_adapter()`. The second tab shows all figures.
+2. **Learning curve** (`learning_curve.py`, `learning_curve.png`, val only): LoRA r=32 trained on random subsets of train, 2 seeds per point (the 600-example point is the full-train run, 1 seed).
+
+   | Training examples | 50 | 100 | 200 | 400 | 600 |
+   |---|---|---|---|---|---|
+   | field_acc on val | 0.50 | 0.49 | 0.57 | 0.58 | 0.61 |
+   | training time | 19 s | 40 s | 80 s | 159 s | 226 s |
+
+   Few-shot scores 0.42 on val, so **50 synthetic examples and 19 s of training already beat it by 8 points**. The difference between 50 and 100 is within the seed spread (about ±0.02); the curve has not flattened at 600, so more data would probably still help. Val is synthetic and close to train, so the absolute numbers are higher than on the real test set (0.61 vs 0.505).
+3. **Cost in tenge** (`cost.py`, `cost.png`). Assumed prices: T4 GPU $0.35/hour, 520 ₸/$ (≈182 ₸ per GPU-hour), 2,500 ₸ per human hour; 0.5 h of human work to write the few-shot prompt, 4 h to build the synthetic data for LoRA/QLoRA.
+
+   | Setup | one-off cost | per 1,000 complaints | complaints per GPU-hour |
+   |---|---|---|---|
+   | Few-shot | 1,250 ₸ | 228 ₸ | 797 |
+   | LoRA | 10,011 ₸ | 391 ₸ | 466 |
+   | QLoRA | 10,019 ₸ | 541 ₸ | 336 |
+
+   GPU training itself costs only about 11–19 ₸; the one-off cost is almost all human time. There is **no break-even point**: few-shot is cheaper for every complaint even though its prompt is about 5× longer (≈1,080 vs ≈210 input tokens). Likely reasons: the outputs have the same length in characters, but LoRA answers Kazakh complaints in Kazakh (≈1.8× more tokens, see the token tax) while few-shot answers almost everything in Russian; the unmerged adapter adds extra matrix products at every generated token; QLoRA also dequantizes the 4-bit weights at every step. LoRA is still the better choice per correct answer, since few-shot is 21 points less accurate.
+4. **Robustness** (`perturb.py`): the same test set without Kazakh letters, in lowercase and without punctuation, the way people type on a phone. Run once, after the main test evaluation.
+
+   | Setup | clean | noisy | noisy − clean, 95% CI |
+   |---|---|---|---|
+   | Few-shot | 0.291 | 0.272 | −1.9 points [−3.4, −0.4] |
+   | LoRA | 0.505 | 0.447 | **−5.8 points** [−8.5, −3.2] |
+
+   LoRA loses more, mostly on `product` (0.40 → 0.30) and on mixed complaints (0.41 → 0.21), although part of the synthetic train data was already written without Kazakh letters. It is still 16 points above clean few-shot.
+5. **Adapter map** (`adapter_map.py`, `adapter_map.png`): ‖ΔW‖ = (α/r)·‖BA‖ for every layer and matrix. The largest updates are in `o_proj` (mean 0.70) and `q_proj` (0.61); `k_proj` and `v_proj` change less (0.24 and 0.26; their matrices are 6× smaller because of grouped-query attention). Upper layers change more than lower ones (0.50 vs 0.40), most of all layers 21–26. LoRA and QLoRA maps are almost identical, so 4-bit quantization of the base model does not change where the adapter learns.
+6. **Demo** (`streamlit_app.py`): runs on a laptop and shows few-shot and LoRA answers side by side from one model, switching with `disable_adapter()`. The second tab shows all figures. On an 8 GB Apple M2 the model loads in fp16 on the GPU (MPS) in about a minute and answers in 6–13 s. Outputs on a Mac can differ slightly from the T4 runs; all reported numbers come from Kaggle.
 
        pip install -r requirements_demo.txt
        streamlit run streamlit_app.py
@@ -127,7 +240,8 @@ Points 1–3 are computed by `evaluate.py`. Point 4 is checked by hand on a rand
 - [x] Test set collected, labeled by hand and frozen (161 complaints)
 - [x] Synthetic train / val
 - [x] Code for training, prediction, evaluation and extra experiments
-- [ ] Runs on Kaggle (few-shot, LoRA, QLoRA × 3 seeds)
-- [ ] Adapter weights on Hugging Face Hub (link will be added here)
+- [x] Val runs on Kaggle (few-shot, LoRA, QLoRA × 3 seeds; rank chosen)
+- [x] Test runs (once, at the end), robustness, cost, learning curve, adapter map
+- [x] Adapter weights on Hugging Face Hub
+- [ ] Manual error analysis and manual hallucination check
 - [ ] Report and slides
-
