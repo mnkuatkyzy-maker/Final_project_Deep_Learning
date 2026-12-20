@@ -39,7 +39,7 @@ def hallucinated(reply, complaint, gold_lang):
     return gold_lang != "mixed" and reply_lang(reply) != gold_lang
 
 
-def score(gold, pred_path):
+def score(gold, pred_path, fields=FIELDS):
     preds = {p["id"]: p for p in load_jsonl(pred_path)}
     rows = []
     for g in gold:
@@ -53,7 +53,7 @@ def score(gold, pred_path):
             r[f"pred_{k}"] = pv
             r[f"gold_{k}"] = g[k]
             r[k] = int(valid and pv == g[k])
-        r["score"] = sum(r[k] for k in FIELDS) / 4
+        r["score"] = sum(r[k] for k in fields) / len(fields)
         r["hallucination"] = int(hallucinated(reply, g["text"], g["language"]))
         r["latency_s"] = p.get("latency_s", "") if p else ""
         r["missing_pred"] = int(p is None)
@@ -76,10 +76,10 @@ def summary(rows):
     return {k: round(float(v), 4) for k, v in s.items()}
 
 
-def mean_over_seeds(gold, paths):
+def mean_over_seeds(gold, paths, fields=FIELDS):
     """Per complaint: mean score over seeds, so the bootstrap uses all seeds."""
-    per = [[r["score"] for r in score(gold, p)] for p in paths]
-    return np.mean(per, axis=0), [summary(score(gold, p))["field_acc"] for p in paths]
+    per = [[r["score"] for r in score(gold, p, fields)] for p in paths]
+    return np.mean(per, axis=0), [summary(score(gold, p, fields))["field_acc"] for p in paths]
 
 
 def paired_bootstrap(a, b, n_boot=10000, seed=0):
@@ -99,13 +99,15 @@ if __name__ == "__main__":
     ap.add_argument("--against", nargs="*", help="predictions of baseline B (one file per seed)")
     ap.add_argument("--errors", default=None, help="save per-row errors to a CSV")
     ap.add_argument("--n_boot", type=int, default=10000)
+    ap.add_argument("--fields", nargs="*", default=list(FIELDS),
+                    help="fields averaged into field_acc (default: all 4), e.g. --fields product problem_type language")
     a = ap.parse_args()
     gold = load_gold(a.gold)
 
     if a.pred:
         accs = []
         for path in a.pred:
-            rows = score(gold, path)
+            rows = score(gold, path, a.fields)
             s = summary(rows)
             accs.append(s["field_acc"])
             print(os.path.basename(path), json.dumps(s, ensure_ascii=False))
@@ -118,8 +120,8 @@ if __name__ == "__main__":
             print(f"field_acc over {len(accs)} seeds: mean={np.mean(accs):.4f} std={np.std(accs, ddof=1):.4f}")
 
     if a.compare and a.against:
-        A, a_seeds = mean_over_seeds(gold, a.compare)
-        B, b_seeds = mean_over_seeds(gold, a.against)
+        A, a_seeds = mean_over_seeds(gold, a.compare, a.fields)
+        B, b_seeds = mean_over_seeds(gold, a.against, a.fields)
         d, lo, hi = paired_bootstrap(A, B, a.n_boot)
         print(f"A per seed: {np.round(a_seeds, 4).tolist()}  B per seed: {np.round(b_seeds, 4).tolist()}")
         print(f"A - B = {d:+.4f}  95% CI [{lo:+.4f}, {hi:+.4f}]  (paired bootstrap, n={len(A)}, {a.n_boot} resamples)")
