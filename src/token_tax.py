@@ -48,6 +48,7 @@ p.add_argument("--test", default="complaints_data/raw_complaints.csv")
 p.add_argument("--out", default="experiments/token_tax.json")
 a = p.parse_args()
 
+os.environ.setdefault("USE_TF", "0")
 from transformers import AutoTokenizer  # noqa: E402
 
 tok = AutoTokenizer.from_pretrained(a.model)

@@ -53,7 +53,7 @@ def load_model(name, qlora=False, adapter=None, for_training=False):
                                  bnb_4bit_compute_dtype=torch.float16)
         model = AutoModelForCausalLM.from_pretrained(name, quantization_config=bnb, device_map={"": 0})
     else:
-        dtype = torch.float16 if dev == "cuda" else torch.float32
+        dtype = torch.float16 if dev in ("cuda", "mps") else torch.float32  # fp16 on Apple GPU: 3 GB instead of 6
         model = AutoModelForCausalLM.from_pretrained(name, torch_dtype=dtype).to(dev)
     if adapter:
         from peft import PeftModel
