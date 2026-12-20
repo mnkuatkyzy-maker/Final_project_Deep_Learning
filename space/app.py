@@ -1,7 +1,7 @@
 """Live demo for Hugging Face Spaces (Gradio): complaint → JSON + polite reply.
 
 The Space contains: app.py, requirements.txt, prompt.py, schema.py (copied from src/).
-Space variables (Settings → Variables): BASE_MODEL, ADAPTER (adapter id on the Hub).
+Space variables (Settings → Variables): BASE_MODEL, ADAPTER (adapter repo id on the Hub), ADAPTER_SUBFOLDER (e.g. lora_r32_s1).
 """
 import json
 import os
@@ -17,11 +17,12 @@ from schema import FIELDS, normalize, parse_output
 
 BASE = os.environ.get("BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 ADAPTER = os.environ.get("ADAPTER", "")
+SUBFOLDER = os.environ.get("ADAPTER_SUBFOLDER") or None  # e.g. lora_r32_s1 inside the Hub repo
 
 tok = AutoTokenizer.from_pretrained(BASE)
 model = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=torch.float32)
 if ADAPTER:
-    model = PeftModel.from_pretrained(model, ADAPTER).merge_and_unload()  # W = W0 + (α/r)·BA, merged once
+    model = PeftModel.from_pretrained(model, ADAPTER, subfolder=SUBFOLDER).merge_and_unload()  # W = W0 + (α/r)·BA, merged once
 model.eval()
 
 
