@@ -1,11 +1,16 @@
-# Torch and numpy are NOT pinned: use the CUDA build of torch that Kaggle/Colab already provide
-# (reinstalling torch or downgrading numpy breaks their preinstalled packages).
-# The exact versions of every run are written to experiments/log.csv (torch, transformers, peft).
-# After the first successful run, record them here with:
-#   pip freeze | grep -iE "^(torch|transformers|peft|accelerate|bitsandbytes|numpy)=="
-transformers>=4.46,<5
-peft>=0.13
-accelerate>=1.1
-bitsandbytes>=0.45
-matplotlib
-safetensors
+# Exact versions used for every reported number (Kaggle, Tesla T4, Python 3.13.16, CUDA 13.0).
+# Full environment: requirements_frozen.txt (pip freeze).
+# torch==2.11.0 also matches Kaggle's preinstalled 2.11.0+cu130 build, so pip keeps it.
+accelerate==1.15.0
+bitsandbytes==0.51.0
+datasets==4.8.5
+huggingface_hub==0.36.2
+matplotlib==3.10.0
+numpy==2.1.3
+pandas==2.3.3
+peft==0.21.2
+safetensors==0.8.0
+scipy==1.16.3
+tokenizers==0.22.2
+torch==2.11.0
+transformers==4.57.6

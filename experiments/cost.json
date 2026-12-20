@@ -1,0 +1,53 @@
+{
+ "params": {
+  "log": "experiments/log.csv",
+  "data": "test_labeled",
+  "rank": 32,
+  "gpu_usd_hour": 0.35,
+  "usd_kzt": 520.0,
+  "human_kzt_hour": 2500.0,
+  "prep_hours": [
+   "fewshot=0.5",
+   "lora=4",
+   "qlora=4"
+  ],
+  "acc": [
+   "fewshot=0.291",
+   "lora=0.505",
+   "qlora=0.500"
+  ],
+  "out": "experiments/cost.json"
+ },
+ "setups": {
+  "fewshot": {
+   "latency_s": 4.517,
+   "train_time_s": 0.0,
+   "peak_mem_gb_train": 0,
+   "peak_mem_gb_infer": 3.18,
+   "fixed_kzt": 1250,
+   "kzt_per_1000": 228.4,
+   "complaints_per_gpu_hour": 797,
+   "field_acc": 0.291
+  },
+  "lora": {
+   "latency_s": 7.728,
+   "train_time_s": 225.9,
+   "peak_mem_gb_train": 11.07,
+   "peak_mem_gb_infer": 2.97,
+   "fixed_kzt": 10011,
+   "kzt_per_1000": 390.7,
+   "complaints_per_gpu_hour": 466,
+   "field_acc": 0.505
+  },
+  "qlora": {
+   "latency_s": 10.709,
+   "train_time_s": 373.7,
+   "peak_mem_gb_train": 5.37,
+   "peak_mem_gb_infer": 1.18,
+   "fixed_kzt": 10019,
+   "kzt_per_1000": 541.4,
+   "complaints_per_gpu_hour": 336,
+   "field_acc": 0.5
+  }
+ }
+}

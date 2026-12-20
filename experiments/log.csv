@@ -1,0 +1,71 @@
+time,kind,setup,model,rank,seed,data,n,train_time_s,peak_mem_gb,latency_s,out,status,note,torch,transformers,peft,device
+2026-12-19T09:09:53,train,lora,Qwen/Qwen2.5-0.5B-Instruct,8,0,synthetic/train.jsonl,40,11.7,6.155,,runs/smoke,ok,trainable=1081344 smoke,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T09:10:39,predict,lora,Qwen/Qwen2.5-0.5B-Instruct,,1,synthetic/val.jsonl,5,,0.956,6.838,predictions/smoke.jsonl,ok,adapter=runs/smoke smoke,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T09:19:49,predict,fewshot,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,3.096,4.144,predictions/val_fewshot_s1.jsonl,ok,"fewshot_ids=['syn_train_0090', 'syn_train_0035', 'syn_train_0296', 'syn_train_0211'] adapter=None ",2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T09:29:23,predict,fewshot,Qwen/Qwen2.5-1.5B-Instruct,,2,synthetic/val.jsonl,120,,3.042,4.665,predictions/val_fewshot_s2.jsonl,ok,"fewshot_ids=['syn_train_0075', 'syn_train_0426', 'syn_train_0353', 'syn_train_0292'] adapter=None ",2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T09:37:49,predict,fewshot,Qwen/Qwen2.5-1.5B-Instruct,,3,synthetic/val.jsonl,120,,3.108,4.103,predictions/val_fewshot_s3.jsonl,ok,"fewshot_ids=['syn_train_0285', 'syn_train_0196', 'syn_train_0025', 'syn_train_0293'] adapter=None ",2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T09:41:54,train,lora,Qwen/Qwen2.5-1.5B-Instruct,8,1,synthetic/train.jsonl,600,217.9,10.954,,runs/lora_r8_s1,ok,trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T09:54:27,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,2.918,6.149,predictions/val_lora_lora_r8_s1_s1.jsonl,ok,adapter=runs/lora_r8_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T09:58:23,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,1,synthetic/train.jsonl,600,221.1,11.068,,runs/lora_r32_s1,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T10:13:55,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,2.942,7.644,predictions/val_lora_lora_r32_s1_s1.jsonl,ok,adapter=runs/lora_r32_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T10:18:13,train,lora,Qwen/Qwen2.5-1.5B-Instruct,8,2,synthetic/train.jsonl,600,218.9,10.954,,runs/lora_r8_s2,ok,trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T10:22:07,train,lora,Qwen/Qwen2.5-1.5B-Instruct,8,3,synthetic/train.jsonl,600,218.1,10.953,,runs/lora_r8_s3,ok,trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T10:22:23,train,qlora,Qwen/Qwen2.5-1.5B-Instruct,8,1,synthetic/train.jsonl,600,1.7,1.562,,runs/qlora_r8_s1,"failed: AcceleratorError: Caught AcceleratorError in replica 0 on device 0.
+Original Traceback (most recent call last):
+  File ""/usr/local/lib/python3.13/dist-packages/torch/nn/parallel/parallel_apply",trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T10:22:40,train,qlora,Qwen/Qwen2.5-1.5B-Instruct,8,2,synthetic/train.jsonl,600,1.6,1.574,,runs/qlora_r8_s2,"failed: AcceleratorError: Caught AcceleratorError in replica 0 on device 0.
+Original Traceback (most recent call last):
+  File ""/usr/local/lib/python3.13/dist-packages/torch/nn/parallel/parallel_apply",trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T10:22:56,train,qlora,Qwen/Qwen2.5-1.5B-Instruct,8,3,synthetic/train.jsonl,600,1.5,1.562,,runs/qlora_r8_s3,"failed: AcceleratorError: Caught AcceleratorError in replica 0 on device 0.
+Original Traceback (most recent call last):
+  File ""/usr/local/lib/python3.13/dist-packages/torch/nn/parallel/parallel_apply",trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T10:35:27,train,lora,Qwen/Qwen2.5-1.5B-Instruct,8,1,synthetic/train.jsonl,600,230.2,10.39,,runs/lora_r8_s1,ok,trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T10:50:54,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,2.918,7.611,predictions/val_lora_lora_r8_s1_s1.jsonl,ok,adapter=runs/lora_r8_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T10:55:03,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,1,synthetic/train.jsonl,600,236.0,10.508,,runs/lora_r32_s1,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T11:10:04,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,2.942,7.398,predictions/val_lora_lora_r32_s1_s1.jsonl,ok,adapter=runs/lora_r32_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T11:14:49,train,lora,Qwen/Qwen2.5-1.5B-Instruct,8,2,synthetic/train.jsonl,600,236.1,10.399,,runs/lora_r8_s2,ok,trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T11:18:59,train,lora,Qwen/Qwen2.5-1.5B-Instruct,8,3,synthetic/train.jsonl,600,236.4,10.39,,runs/lora_r8_s3,ok,trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T11:25:30,train,qlora,Qwen/Qwen2.5-1.5B-Instruct,8,1,synthetic/train.jsonl,600,376.7,5.271,,runs/qlora_r8_s1,ok,trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T11:32:02,train,qlora,Qwen/Qwen2.5-1.5B-Instruct,8,2,synthetic/train.jsonl,600,378.3,5.271,,runs/qlora_r8_s2,ok,trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T11:38:34,train,qlora,Qwen/Qwen2.5-1.5B-Instruct,8,3,synthetic/train.jsonl,600,378.4,5.271,,runs/qlora_r8_s3,ok,trainable=2179072,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T11:54:14,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,2.918,7.615,predictions/val_lora_lora_r8_s2_s1.jsonl,ok,adapter=runs/lora_r8_s2 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T12:10:39,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,2.918,8.093,predictions/val_lora_lora_r8_s3_s1.jsonl,ok,adapter=runs/lora_r8_s3 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T12:31:51,predict,qlora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,1.139,10.498,predictions/val_qlora_qlora_r8_s1_s1.jsonl,ok,adapter=runs/qlora_r8_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T12:52:26,predict,qlora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,1.139,10.181,predictions/val_qlora_qlora_r8_s2_s1.jsonl,ok,adapter=runs/qlora_r8_s2 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T13:12:30,predict,qlora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,1.139,9.934,predictions/val_qlora_qlora_r8_s3_s1.jsonl,ok,adapter=runs/qlora_r8_s3 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T13:25:28,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,2,synthetic/train.jsonl,600,219.1,10.517,,runs/lora_r32_s2,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T13:25:37,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,3,synthetic/train.jsonl,600,227.4,10.509,,runs/lora_r32_s3,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T13:32:04,train,qlora,Qwen/Qwen2.5-1.5B-Instruct,32,1,synthetic/train.jsonl,600,372.5,5.369,,runs/qlora_r32_s1,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T13:32:06,train,qlora,Qwen/Qwen2.5-1.5B-Instruct,32,2,synthetic/train.jsonl,600,374.5,5.368,,runs/qlora_r32_s2,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T13:38:34,train,qlora,Qwen/Qwen2.5-1.5B-Instruct,32,3,synthetic/train.jsonl,600,374.2,5.369,,runs/qlora_r32_s3,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T13:59:19,predict,fewshot,Qwen/Qwen2.5-1.5B-Instruct,,1,data/test_labeled.csv,161,,3.163,4.247,predictions/test_labeled_fewshot_s1.jsonl,ok,"fewshot_ids=['syn_train_0090', 'syn_train_0035', 'syn_train_0296', 'syn_train_0211'] adapter=None ",2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T14:08:49,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,data/test_labeled.csv,161,,2.973,7.788,predictions/test_labeled_lora_lora_r32_s2_s1.jsonl,ok,adapter=runs/lora_r32_s2 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T14:12:32,predict,fewshot,Qwen/Qwen2.5-1.5B-Instruct,,2,data/test_labeled.csv,161,,3.102,4.835,predictions/test_labeled_fewshot_s2.jsonl,ok,"fewshot_ids=['syn_train_0075', 'syn_train_0426', 'syn_train_0353', 'syn_train_0292'] adapter=None ",2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T14:24:46,predict,fewshot,Qwen/Qwen2.5-1.5B-Instruct,,3,data/test_labeled.csv,161,,3.18,4.47,predictions/test_labeled_fewshot_s3.jsonl,ok,"fewshot_ids=['syn_train_0285', 'syn_train_0196', 'syn_train_0025', 'syn_train_0293'] adapter=None ",2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T14:30:15,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,data/test_labeled.csv,161,,2.973,7.905,predictions/test_labeled_lora_lora_r32_s3_s1.jsonl,ok,adapter=runs/lora_r32_s3 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T14:45:06,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,data/test_labeled.csv,161,,2.973,7.49,predictions/test_labeled_lora_lora_r32_s1_s1.jsonl,ok,adapter=runs/lora_r32_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T14:59:49,predict,qlora,Qwen/Qwen2.5-1.5B-Instruct,,1,data/test_labeled.csv,161,,1.179,10.936,predictions/test_labeled_qlora_qlora_r32_s2_s1.jsonl,ok,adapter=runs/qlora_r32_s2 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T15:13:40,predict,qlora,Qwen/Qwen2.5-1.5B-Instruct,,1,data/test_labeled.csv,161,,1.179,10.572,predictions/test_labeled_qlora_qlora_r32_s1_s1.jsonl,ok,adapter=runs/qlora_r32_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T15:28:31,predict,qlora,Qwen/Qwen2.5-1.5B-Instruct,,1,data/test_labeled.csv,161,,1.179,10.618,predictions/test_labeled_qlora_qlora_r32_s3_s1.jsonl,ok,adapter=runs/qlora_r32_s3 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T15:46:20,predict,fewshot,Qwen/Qwen2.5-1.5B-Instruct,,1,data/test_noisy.csv,161,,3.142,4.485,predictions/test_noisy_fewshot_s1.jsonl,ok,"fewshot_ids=['syn_train_0090', 'syn_train_0035', 'syn_train_0296', 'syn_train_0211'] adapter=None ",2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T15:56:02,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,data/test_noisy.csv,161,,2.963,8.101,predictions/test_noisy_lora_lora_r32_s1_s1.jsonl,ok,adapter=runs/lora_r32_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T15:59:10,predict,fewshot,Qwen/Qwen2.5-1.5B-Instruct,,2,data/test_noisy.csv,161,,3.085,4.7,predictions/test_noisy_fewshot_s2.jsonl,ok,"fewshot_ids=['syn_train_0075', 'syn_train_0426', 'syn_train_0353', 'syn_train_0292'] adapter=None ",2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T16:12:38,predict,fewshot,Qwen/Qwen2.5-1.5B-Instruct,,3,data/test_noisy.csv,161,,3.157,4.929,predictions/test_noisy_fewshot_s3.jsonl,ok,"fewshot_ids=['syn_train_0285', 'syn_train_0196', 'syn_train_0025', 'syn_train_0293'] adapter=None ",2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T16:15:35,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,2,data/test_noisy.csv,161,,2.963,7.204,predictions/test_noisy_lora_lora_r32_s2_s2.jsonl,ok,adapter=runs/lora_r32_s2 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T16:34:50,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,3,data/test_noisy.csv,161,,2.963,7.097,predictions/test_noisy_lora_lora_r32_s3_s3.jsonl,ok,adapter=runs/lora_r32_s3 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T16:53:51,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,1,synthetic/train.jsonl,50,18.6,10.24,,runs/lora_r32_n50_s1,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T17:09:20,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,2.942,7.631,predictions/val_lora_lora_r32_n50_s1_s1.jsonl,ok,adapter=runs/lora_r32_n50_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T17:09:54,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,2,synthetic/train.jsonl,50,20.6,10.2,,runs/lora_r32_n50_s2,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T17:25:57,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,2,synthetic/val.jsonl,120,,2.942,7.913,predictions/val_lora_lora_r32_n50_s2_s2.jsonl,ok,adapter=runs/lora_r32_n50_s2 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T17:26:51,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,1,synthetic/train.jsonl,100,40.4,10.103,,runs/lora_r32_n100_s1,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T17:42:33,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,2.942,7.745,predictions/val_lora_lora_r32_n100_s1_s1.jsonl,ok,adapter=runs/lora_r32_n100_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T17:43:28,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,2,synthetic/train.jsonl,100,41.0,10.277,,runs/lora_r32_n100_s2,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T17:59:16,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,2,synthetic/val.jsonl,120,,2.942,7.782,predictions/val_lora_lora_r32_n100_s2_s2.jsonl,ok,adapter=runs/lora_r32_n100_s2 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T18:00:51,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,1,synthetic/train.jsonl,200,80.3,10.265,,runs/lora_r32_n200_s1,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T18:17:14,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,2.942,8.077,predictions/val_lora_lora_r32_n200_s1_s1.jsonl,ok,adapter=runs/lora_r32_n200_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T18:18:48,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,2,synthetic/train.jsonl,200,79.8,10.277,,runs/lora_r32_n200_s2,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T18:35:10,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,2,synthetic/val.jsonl,120,,2.942,8.07,predictions/val_lora_lora_r32_n200_s2_s2.jsonl,ok,adapter=runs/lora_r32_n200_s2 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T18:38:03,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,1,synthetic/train.jsonl,400,158.8,10.471,,runs/lora_r32_n400_s1,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T18:55:07,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,1,synthetic/val.jsonl,120,,2.942,8.423,predictions/val_lora_lora_r32_n400_s1_s1.jsonl,ok,adapter=runs/lora_r32_n400_s1 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T18:58:00,train,lora,Qwen/Qwen2.5-1.5B-Instruct,32,2,synthetic/train.jsonl,400,159.0,10.409,,runs/lora_r32_n400_s2,ok,trainable=8716288,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
+2026-12-19T19:15:06,predict,lora,Qwen/Qwen2.5-1.5B-Instruct,,2,synthetic/val.jsonl,120,,2.942,8.431,predictions/val_lora_lora_r32_n400_s2_s2.jsonl,ok,adapter=runs/lora_r32_n400_s2 ,2.11.0+cu130,4.57.6,0.21.2,cuda Tesla T4
